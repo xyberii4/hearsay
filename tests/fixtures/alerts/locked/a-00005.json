@@ -1,0 +1,15 @@
+{
+  "alert_id": "a-00005",
+  "time": "2026-03-12T08:30:00Z",
+  "rule": "Scheduled Task Creation Via Schtasks.EXE",
+  "severity": "low",
+  "attack_type": "T1053.005",
+  "host": "SALES-LAPTOP-01",
+  "user": "SYSTEM",
+  "details": {
+    "process": "schtasks.exe",
+    "started_by": "UpdaterService.exe",
+    "command": "schtasks /create /tn \"AppUpdater Daily\" /tr \"C:\\Program Files\\AppUpdater\\update.exe\" /sc daily"
+  },
+  "event_ids": ["evt-00501"]
+}

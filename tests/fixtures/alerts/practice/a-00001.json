@@ -1,0 +1,15 @@
+{
+  "alert_id": "a-00001",
+  "time": "2026-03-10T09:22:11Z",
+  "rule": "Suspicious Execution of Powershell with Base64",
+  "severity": "medium",
+  "attack_type": "T1059.001",
+  "host": "FIN-LAPTOP-04",
+  "user": "jtan",
+  "details": {
+    "process": "powershell.exe",
+    "started_by": "WINWORD.EXE",
+    "command": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoA"
+  },
+  "event_ids": ["evt-00101", "evt-00102"]
+}

@@ -1,0 +1,15 @@
+{
+  "alert_id": "a-00006",
+  "time": "2026-03-12T13:47:19Z",
+  "rule": "Scheduled Task Creation Via Schtasks.EXE",
+  "severity": "low",
+  "attack_type": "T1053.005",
+  "host": "FIN-LAPTOP-01",
+  "user": "mokafor",
+  "details": {
+    "process": "schtasks.exe",
+    "started_by": "rundll32.exe",
+    "command": "schtasks /create /tn \"OneDrive Sync\" /tr \"C:\\Users\\mokafor\\AppData\\Local\\Temp\\sync.exe\" /sc onlogon"
+  },
+  "event_ids": ["evt-00601", "evt-00602"]
+}

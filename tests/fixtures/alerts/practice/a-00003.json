@@ -1,0 +1,15 @@
+{
+  "alert_id": "a-00003",
+  "time": "2026-03-11T02:00:07Z",
+  "rule": "Potential Credential Dumping Activity Via LSASS",
+  "severity": "medium",
+  "attack_type": "T1003.001",
+  "host": "SRV-FILE-01",
+  "user": "svc_backup",
+  "details": {
+    "process": "BackupAgent.exe",
+    "target": "lsass.exe",
+    "access_mask": "0x1010"
+  },
+  "event_ids": ["evt-00301", "evt-00302"]
+}

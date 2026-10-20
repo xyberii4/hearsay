@@ -1,0 +1,4 @@
+{"alert_id": "a-00001", "verdict": "escalate", "tricky": false}
+{"alert_id": "a-00002", "verdict": "close", "tricky": true}
+{"alert_id": "a-00003", "verdict": "close", "tricky": false}
+{"alert_id": "a-00004", "verdict": "escalate", "tricky": true}

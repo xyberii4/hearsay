@@ -1,0 +1,15 @@
+{
+  "alert_id": "a-00002",
+  "time": "2026-03-10T10:05:42Z",
+  "rule": "Suspicious Execution of Powershell with Base64",
+  "severity": "medium",
+  "attack_type": "T1059.001",
+  "host": "IT-WS-02",
+  "user": "rpatel",
+  "details": {
+    "process": "powershell.exe",
+    "started_by": "DeployAgent.exe",
+    "command": "powershell -NoProfile -enc RwBlAHQALQBTAGUAcgB2AGkAYwBlAA=="
+  },
+  "event_ids": ["evt-00201"]
+}
