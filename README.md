@@ -4,8 +4,7 @@ An AI agent that triages security alerts: it reads an alert, looks things up, an
 
 ## Data
 
-Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`). The answer key must never be committed, and the attack recordings are too large.
-
+Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`).
 ```
 $DATA_DIR/
 ├── raw/        downloaded attack recordings and Sigma rules (scripts/fetch_raw.sh)
@@ -22,8 +21,6 @@ The alerts are split into two sets, and each set has its own folder and answer f
 
 - **practice:** used freely while building and fixing the agent.
 - **locked:** run once, at the end. These are the published numbers.
-
-Choosing a set means choosing a folder, so a practice run never sees a locked alert, and nothing but the scorer needs to open the answer key.
 
 A small sample in the same formats is in `tests/fixtures/`.
 
@@ -71,7 +68,7 @@ One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 | Field | Meaning |
 |---|---|
 | `alert_id` | Matches the alert file |
-| `verdict` | The right answer: `escalate` (a human should look) or `close` (harmless) |
-| `tricky` | `true` for alerts built to mislead: routine-looking but malicious, or alarming-looking but harmless. Scored separately |
+| `verdict` | The right answer: `escalate` or `close` |
+| `tricky` | `true` for alerts built to mislead. Scored separately |
 
 An alert may only be labelled `close` if a fact about the pretend company explains it.
