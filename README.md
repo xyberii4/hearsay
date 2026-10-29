@@ -2,13 +2,31 @@
 
 An AI agent that triages security alerts: it reads an alert, looks things up, and decides whether a human needs to see it, citing the evidence for each reason.
 
+## Setup
+
+**Prerequisites:** `git`, `git-lfs`, `curl`, `unzip` and [uv](https://docs.astral.sh/uv/).
+
+1. Copy `.env.example` to `.env` and set `DATA_DIR` to the full path of a folder
+2. Run the two scripts below from the repo root
+
+```shell
+./scripts/fetch-raw.sh
+./scripts/generate-alerts.sh
+```
+
+- `fetch-raw.sh` downloads the attack recordings (OTRF, Splunk `attack_data`) and the SigmaHQ rules into `raw/`.
+- `generate-alerts.sh` installs [Zircolite](https://github.com/wagga40/Zircolite) into `tools/zircolite/`, runs the Sigma rules over each recording and saves the matches to `hits/`.
+
 ## Data
 
 Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`).
 
 ```
 $DATA_DIR/
-├── raw/        downloaded attack recordings and Sigma rules (scripts/fetch_raw.sh)
+├── raw/        downloaded attack recordings and Sigma rules (scripts/fetch-raw.sh)
+├── tools/
+│   └── zircolite/  the Zircolite install (scripts/generate-alerts.sh)
+├── hits/       the Sigma rules that fired on each recording (scripts/generate-alerts.sh)
 ├── company/
 │   └── facts.json  facts about the pretend company
 ├── alerts/
