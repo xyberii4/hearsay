@@ -5,10 +5,12 @@ An AI agent that triages security alerts: it reads an alert, looks things up, an
 ## Data
 
 Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`).
+
 ```
 $DATA_DIR/
 ├── raw/        downloaded attack recordings and Sigma rules (scripts/fetch_raw.sh)
-├── company/    facts about the pretend company
+├── company/
+│   └── facts.json  facts about the pretend company
 ├── alerts/
 │   ├── practice/   one JSON file per alert, given to the agent
 │   └── locked/
@@ -47,7 +49,7 @@ One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent
 ```
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `alert_id` | Unique ID, matching the answer key |
 | `time` | When the alert fired, UTC |
 | `rule` | Title of the Sigma rule that raised it |
@@ -66,9 +68,35 @@ One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 ```
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `alert_id` | Matches the alert file |
 | `verdict` | The right answer: `escalate` or `close` |
 | `tricky` | `true` for alerts built to mislead. Scored separately |
 
 An alert may only be labelled `close` if a fact about the pretend company explains it.
+
+### Company facts
+
+`company/facts.json`, describes a made-up firm. Every fact has an `id` such as `fact-jtan`, so the agent can cite it as evidence. All times are UTC.
+
+| Section | What it holds |
+| --- | --- |
+| `company` | Name, domain and working hours |
+| `people` | Each person's username, team, job, whether they are an IT admin, and start and leave dates |
+| `service_accounts` | Accounts used by programs rather than people, such as `svc_backup` |
+| `computers` | Each computer's name, whether it is a laptop, workstation or server, and who uses it or what it is for |
+| `routines` | Normal jobs that look like attacks: the program, accounts, computers, days and time window. These are what can make an alert harmless |
+
+```json
+{
+  "id": "fact-backup-nightly",
+  "name": "Nightly server backup",
+  "description": "BackupAgent.exe backs up every server each night...",
+  "program": "BackupAgent.exe",
+  "accounts": ["svc_backup"],
+  "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+  "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  "from": "02:00",
+  "to": "02:30"
+}
+```
