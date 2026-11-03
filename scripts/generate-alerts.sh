@@ -10,6 +10,8 @@ raw="$data/raw"
 dest="$data/tools/zircolite"
 hits="$data/hits"
 
+zircolite_tag="v4.7.0"
+
 [[ -d "$raw" ]] || {
   echo "no raw data in $raw; run scripts/fetch-raw.sh first" >&2
   exit 1
@@ -20,27 +22,19 @@ command -v uv >/dev/null || {
   exit 1
 }
 
-tag="$(curl -fsSL --retry 3 https://api.github.com/repos/wagga40/Zircolite/releases/latest |
-  sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')"
-[[ -n "$tag" ]] || {
-  echo "could not read the latest zircolite release" >&2
-  exit 1
-}
-
-# VERSION records which release is installed; a newer release replaces it
-if [[ -f "$dest/VERSION" && "$(<"$dest/VERSION")" == "$tag" ]]; then
-  echo "zircolite $tag already installed: $dest"
+if [[ -f "$dest/VERSION" && "$(<"$dest/VERSION")" == "$zircolite_tag" ]]; then
+  echo "zircolite $zircolite_tag already installed: $dest"
 else
-  echo "zircolite: $tag"
+  echo "zircolite: $zircolite_tag"
   rm -rf "$dest.partial"
-  git -c advice.detachedHead=false clone --depth 1 --branch "$tag" https://github.com/wagga40/Zircolite "$dest.partial"
+  git -c advice.detachedHead=false clone --depth 1 --branch "$zircolite_tag" https://github.com/wagga40/Zircolite "$dest.partial"
   rm -rf "$dest.partial/.git"
   rm -rf "$dest"
   mv "$dest.partial" "$dest"
 
   uv sync --project "$dest" --python 3.13
   uv run --project "$dest" python "$dest/zircolite.py" --help >/dev/null
-  echo "$tag" >"$dest/VERSION"
+  echo "$zircolite_tag" >"$dest/VERSION"
 fi
 
 zircolite() {

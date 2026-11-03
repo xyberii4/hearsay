@@ -17,6 +17,8 @@ An AI agent that triages security alerts: it reads an alert, looks things up, an
 - `fetch-raw.sh` downloads the attack recordings (OTRF, Splunk `attack_data`) and the SigmaHQ rules into `raw/`.
 - `generate-alerts.sh` installs [Zircolite](https://github.com/wagga40/Zircolite) into `tools/zircolite/`, runs the Sigma rules over each recording and saves the matches to `hits/`.
 
+Every download is pinned to a fixed version at the top of each script, so a re-run gives the same data. After changing a pin, delete `hits/` so the rules run again.
+
 ## Data
 
 Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`).

@@ -8,12 +8,17 @@ if [[ ! -v DATA_DIR && -f "$repo_root/.env" ]]; then
 fi
 raw="${DATA_DIR:?set DATA_DIR in .env or the environment}/raw"
 
+# fixed versions
+otrf_commit="d9d40ef123d2c87d5d3df28c96bcab4f0faccc87"
+splunk_commit="eac2f8f675ec31a6618003399dcc53641524e673"
+sigma_commit="42478221b1a062411b8185732c82caa439271122"
+
 command -v git-lfs >/dev/null || {
   echo "git-lfs is not installed; Splunk attack_data needs it" >&2
   exit 1
 }
 
-otrf_base="https://raw.githubusercontent.com/OTRF/Security-Datasets/master/datasets/atomic/windows"
+otrf_base="https://raw.githubusercontent.com/OTRF/Security-Datasets/$otrf_commit/datasets/atomic/windows"
 otrf_recordings=(
   "T1003.001 credential_access/host/empire_mimikatz_logonpasswords"
   "T1003.001 credential_access/host/empire_mimikatz_lsadump_patch"
@@ -44,15 +49,24 @@ for entry in "${otrf_recordings[@]}"; do
   rm "$archive"
 done
 
+clone_at() {
+  local url="$1" commit="$2" dest="$3"
+  rm -rf "$dest"
+  git init -q "$dest"
+  git -C "$dest" remote add origin "$url"
+  git -C "$dest" fetch -q --depth 1 origin "$commit"
+  git -C "$dest" -c advice.detachedHead=false checkout -q FETCH_HEAD
+}
+
 # splunk logs are git lfs files, pull only techniques as raw/splunk/<technique>/
-# COMMIT records which version was fetched
+# COMMIT records which version was fetched, a different pin fetches again
 # to add technique, delete raw/splunk and re-run
 splunk="$raw/splunk"
 splunk_techniques=(T1003.001 T1053.005 T1059.001 T1105 T1547.001)
-if [[ ! -d "$splunk" ]]; then
+if [[ "$(cat "$splunk/COMMIT" 2>/dev/null)" != "$splunk_commit" ]]; then
+  echo "splunk: $splunk_commit"
   clone="$splunk.clone"
-  rm -rf "$clone"
-  GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/splunk/attack_data "$clone"
+  GIT_LFS_SKIP_SMUDGE=1 clone_at https://github.com/splunk/attack_data "$splunk_commit" "$clone"
   git -C "$clone" lfs install --local --skip-smudge
   include="$(printf 'datasets/attack_techniques/%s/,' "${splunk_techniques[@]}")"
   git -C "$clone" lfs pull --include="${include%,}"
@@ -61,18 +75,20 @@ if [[ ! -d "$splunk" ]]; then
   for technique in "${splunk_techniques[@]}"; do
     mv "$clone/datasets/attack_techniques/$technique" "$splunk.partial/"
   done
-  git -C "$clone" rev-parse HEAD >"$splunk.partial/COMMIT"
+  echo "$splunk_commit" >"$splunk.partial/COMMIT"
+  rm -rf "$splunk"
   mv "$splunk.partial" "$splunk"
   rm -rf "$clone"
 fi
 
 # sigma rules
 sigma="$raw/sigma"
-if [[ ! -d "$sigma" ]]; then
-  rm -rf "$sigma.clone"
-  git clone --depth 1 https://github.com/SigmaHQ/sigma "$sigma.clone"
-  git -C "$sigma.clone" rev-parse HEAD >"$sigma.clone/COMMIT"
+if [[ "$(cat "$sigma/COMMIT" 2>/dev/null)" != "$sigma_commit" ]]; then
+  echo "sigma: $sigma_commit"
+  clone_at https://github.com/SigmaHQ/sigma "$sigma_commit" "$sigma.clone"
   rm -rf "$sigma.clone/.git"
+  echo "$sigma_commit" >"$sigma.clone/COMMIT"
+  rm -rf "$sigma"
   mv "$sigma.clone" "$sigma"
 fi
 
