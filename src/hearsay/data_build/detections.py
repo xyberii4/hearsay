@@ -103,6 +103,6 @@ def _bursts(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 def _event_time(event: dict[str, Any]) -> datetime:
     # get first time field the event uses
     field = next(field for field in TIME_FIELDS if field in event)
-    time = datetime.fromisoformat(event[field])
+    time = datetime.fromisoformat(event[field].removesuffix(" UTC"))
 
     return time if time.tzinfo else time.replace(tzinfo=UTC)

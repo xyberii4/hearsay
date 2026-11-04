@@ -72,15 +72,14 @@ while IFS= read -r log; do
   detect --json-input "$log"
 done < <(find "$raw/otrf" -name '*.json' | sort)
 
-# some splunk logs are in older plain-text format zircolite cannot read
 skipped=0
 while IFS= read -r log; do
-  if head -c 6 "$log" | grep -q '<Event'; then
+  if head -c 12 "$log" | grep -q '^<Event xmlns'; then
     detect --xml-input "$log"
   else
     skipped=$((skipped + 1))
   fi
-done < <(find "$raw/splunk" -name 'windows-*.log' | sort)
+done < <(find "$raw/splunk" -name '*.log' | sort)
 
-echo "skipped $skipped splunk logs in plain-text format"
+echo "skipped $skipped splunk logs that are not windows event xml"
 echo "done: $hits"

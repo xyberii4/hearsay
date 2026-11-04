@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from hearsay.data_build.detections import load_detections
@@ -79,3 +80,26 @@ def test_reads_otrf_host_and_local_time(tmp_path):
     )
 
     assert _bursts(tmp_path) == {("Rule", "WS", (1,)), ("Rule", "WS", (2,))}
+
+
+def test_reads_snapattack_utc_suffix(tmp_path):
+    _write_hits(
+        tmp_path / "splunk" / "T1003.001" / "snapattack" / "snapattack.json",
+        [
+            _rule(
+                "Rule",
+                "high",
+                "attack.t1003.001",
+                [
+                    {
+                        "row_id": 1,
+                        "Computer": "WS",
+                        "SystemTime": "2022-07-01 14:58:56.218727 UTC",
+                    }
+                ],
+            )
+        ],
+    )
+
+    (detection,) = load_detections(tmp_path)
+    assert detection.start == datetime(2022, 7, 1, 14, 58, 56, 218727, tzinfo=UTC)
