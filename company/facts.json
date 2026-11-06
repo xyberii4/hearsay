@@ -1,0 +1,190 @@
+{
+  "company": {
+    "id": "fact-company",
+    "name": "Fernbrook Accounting Ltd",
+    "description": "A small accounting firm with one office in London.",
+    "domain": "fernbrook.internal",
+    "working_hours": "Monday to Friday, 09:00 to 17:30",
+    "time_zone_note": "All times in this file are UTC. The office is in London, so from late October to late March UTC is the same as office time.",
+    "servers_note": "The servers (SRV-...) run in Amazon's cloud, AWS, in its London region. Laptops and workstations are in the office."
+  },
+  "people": [
+    { "id": "fact-hcole", "username": "hcole", "name": "Helen Cole", "team": "Management", "job": "Managing director", "is_admin": false, "started": "2015-04-01", "left": null },
+    { "id": "fact-pdas", "username": "pdas", "name": "Priya Das", "team": "Management", "job": "Operations manager", "is_admin": false, "started": "2018-09-03", "left": null },
+    { "id": "fact-ahughes", "username": "ahughes", "name": "Amy Hughes", "team": "Finance", "job": "Finance manager", "is_admin": false, "started": "2016-01-11", "left": null },
+    { "id": "fact-mokafor", "username": "mokafor", "name": "Michael Okafor", "team": "Finance", "job": "Senior accountant", "is_admin": false, "started": "2019-06-17", "left": null },
+    { "id": "fact-sbello", "username": "sbello", "name": "Samuel Bello", "team": "Finance", "job": "Payroll officer", "is_admin": false, "started": "2021-02-01", "left": null },
+    { "id": "fact-jtan", "username": "jtan", "name": "Joanne Tan", "team": "Finance", "job": "Accounts assistant", "is_admin": false, "started": "2024-08-05", "left": null },
+    { "id": "fact-ewright", "username": "ewright", "name": "Emma Wright", "team": "HR", "job": "HR manager", "is_admin": false, "started": "2017-03-20", "left": null },
+    { "id": "fact-nkaur", "username": "nkaur", "name": "Navneet Kaur", "team": "HR", "job": "HR advisor", "is_admin": false, "started": "2022-10-10", "left": null },
+    { "id": "fact-tobrien", "username": "tobrien", "name": "Tom O'Brien", "team": "Sales", "job": "Sales lead", "is_admin": false, "started": "2017-11-06", "left": null },
+    { "id": "fact-cmendes", "username": "cmendes", "name": "Carla Mendes", "team": "Sales", "job": "Account executive", "is_admin": false, "started": "2020-05-18", "left": null },
+    { "id": "fact-gwatts", "username": "gwatts", "name": "Grace Watts", "team": "Sales", "job": "Account executive", "is_admin": false, "started": "2023-01-09", "left": null },
+    { "id": "fact-jfoster", "username": "jfoster", "name": "James Foster", "team": "Sales", "job": "Account executive", "is_admin": false, "started": "2021-07-12", "left": "2026-02-27" },
+    { "id": "fact-dmorgan", "username": "dmorgan", "name": "Daniel Morgan", "team": "IT", "job": "IT manager", "is_admin": true, "started": "2016-08-22", "left": null },
+    { "id": "fact-rpatel", "username": "rpatel", "name": "Ravi Patel", "team": "IT", "job": "IT administrator", "is_admin": true, "started": "2026-03-02", "left": null },
+    { "id": "fact-lchen", "username": "lchen", "name": "Lily Chen", "team": "IT", "job": "IT support", "is_admin": false, "started": "2023-09-04", "left": null }
+  ],
+  "service_accounts": [
+    { "id": "fact-svc-backup", "username": "svc_backup", "purpose": "Runs the nightly server backup. Not used by any person.", "owner_team": "IT" },
+    { "id": "fact-svc-patch", "username": "svc_patch", "purpose": "Runs the weekly patch download on servers. Not used by any person.", "owner_team": "IT" },
+    { "id": "fact-svc-ansible", "username": "svc_ansible", "purpose": "Used by Ansible, IT's server management tool, to connect to servers and change their settings. Not used by any person.", "owner_team": "IT" },
+    { "id": "fact-system", "username": "SYSTEM", "purpose": "The built-in Windows account that background services run as. Exists on every computer.", "owner_team": "IT" }
+  ],
+  "computers": [
+    { "id": "fact-mgmt-laptop-01", "name": "MGMT-LAPTOP-01", "kind": "laptop", "used_by": "hcole", "purpose": null },
+    { "id": "fact-mgmt-laptop-02", "name": "MGMT-LAPTOP-02", "kind": "laptop", "used_by": "pdas", "purpose": null },
+    { "id": "fact-fin-laptop-01", "name": "FIN-LAPTOP-01", "kind": "laptop", "used_by": "mokafor", "purpose": null },
+    { "id": "fact-fin-laptop-02", "name": "FIN-LAPTOP-02", "kind": "laptop", "used_by": "ahughes", "purpose": null },
+    { "id": "fact-fin-laptop-03", "name": "FIN-LAPTOP-03", "kind": "laptop", "used_by": "sbello", "purpose": null },
+    { "id": "fact-fin-laptop-04", "name": "FIN-LAPTOP-04", "kind": "laptop", "used_by": "jtan", "purpose": null },
+    { "id": "fact-hr-laptop-01", "name": "HR-LAPTOP-01", "kind": "laptop", "used_by": "ewright", "purpose": null },
+    { "id": "fact-hr-laptop-02", "name": "HR-LAPTOP-02", "kind": "laptop", "used_by": "nkaur", "purpose": null },
+    { "id": "fact-sales-laptop-01", "name": "SALES-LAPTOP-01", "kind": "laptop", "used_by": "tobrien", "purpose": null },
+    { "id": "fact-sales-laptop-02", "name": "SALES-LAPTOP-02", "kind": "laptop", "used_by": "cmendes", "purpose": null },
+    { "id": "fact-sales-laptop-03", "name": "SALES-LAPTOP-03", "kind": "laptop", "used_by": "gwatts", "purpose": null },
+    { "id": "fact-sales-laptop-04", "name": "SALES-LAPTOP-04", "kind": "laptop", "used_by": null, "purpose": "Spare. Returned to IT when James Foster left on 2026-02-27, and kept switched off in the IT cupboard." },
+    { "id": "fact-it-ws-01", "name": "IT-WS-01", "kind": "workstation", "used_by": "dmorgan", "purpose": null },
+    { "id": "fact-it-ws-02", "name": "IT-WS-02", "kind": "workstation", "used_by": "rpatel", "purpose": null },
+    { "id": "fact-it-ws-03", "name": "IT-WS-03", "kind": "workstation", "used_by": "lchen", "purpose": null },
+    { "id": "fact-srv-dc-01", "name": "SRV-DC-01", "kind": "server", "used_by": null, "purpose": "Domain controller. Checks every staff login and holds the list of accounts." },
+    { "id": "fact-srv-file-01", "name": "SRV-FILE-01", "kind": "server", "used_by": null, "purpose": "Shared files for all teams." },
+    { "id": "fact-srv-acct-01", "name": "SRV-ACCT-01", "kind": "server", "used_by": null, "purpose": "The accounting software and its database." },
+    { "id": "fact-srv-deploy-01", "name": "SRV-DEPLOY-01", "kind": "server", "used_by": null, "purpose": "The software deployment tool and the store of downloaded patches." },
+    { "id": "fact-srv-print-01", "name": "SRV-PRINT-01", "kind": "server", "used_by": null, "purpose": "Print server for the office printers." }
+  ],
+  "routines": [
+    {
+      "id": "fact-backup-nightly",
+      "name": "Nightly server backup",
+      "description": "BackupAgent.exe backs up every server each night. A full backup includes the system state, so the backup program reads the memory of the Windows login service (lsass.exe). It runs on servers only, never on laptops or workstations.",
+      "program": "BackupAgent.exe",
+      "accounts": ["svc_backup"],
+      "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "02:00",
+      "to": "02:30"
+    },
+    {
+      "id": "fact-antivirus-scan",
+      "name": "Daily antivirus scan",
+      "description": "EndpointGuard.exe, the company antivirus, does a full scan of every computer each day at lunchtime. The scan checks the memory of running programs, including the Windows login service (lsass.exe).",
+      "program": "EndpointGuard.exe",
+      "accounts": ["SYSTEM"],
+      "hosts": ["MGMT-LAPTOP-01", "MGMT-LAPTOP-02", "FIN-LAPTOP-01", "FIN-LAPTOP-02", "FIN-LAPTOP-03", "FIN-LAPTOP-04", "HR-LAPTOP-01", "HR-LAPTOP-02", "SALES-LAPTOP-01", "SALES-LAPTOP-02", "SALES-LAPTOP-03", "SALES-LAPTOP-04", "IT-WS-01", "IT-WS-02", "IT-WS-03", "SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "12:00",
+      "to": "13:00"
+    },
+    {
+      "id": "fact-deploy-tuesday",
+      "name": "Tuesday software deployment",
+      "description": "On Tuesdays, IT admins use DeployAgent.exe on their own workstation to push software updates to staff computers. DeployAgent.exe starts PowerShell with an encoded (scrambled-looking) command. Only IT admins run it, and only from IT workstations.",
+      "program": "DeployAgent.exe",
+      "accounts": ["dmorgan", "rpatel"],
+      "hosts": ["IT-WS-01", "IT-WS-02"],
+      "days": ["Tue"],
+      "from": "09:00",
+      "to": "17:30"
+    },
+    {
+      "id": "fact-appupdater-task",
+      "name": "AppUpdater daily task",
+      "description": "UpdaterService.exe keeps office software up to date. Each time the service starts, it creates or refreshes a scheduled task named \"AppUpdater Daily\" that runs C:\\Program Files\\AppUpdater\\update.exe.",
+      "program": "UpdaterService.exe",
+      "accounts": ["SYSTEM"],
+      "hosts": ["MGMT-LAPTOP-01", "MGMT-LAPTOP-02", "FIN-LAPTOP-01", "FIN-LAPTOP-02", "FIN-LAPTOP-03", "FIN-LAPTOP-04", "HR-LAPTOP-01", "HR-LAPTOP-02", "SALES-LAPTOP-01", "SALES-LAPTOP-02", "SALES-LAPTOP-03", "SALES-LAPTOP-04", "IT-WS-01", "IT-WS-02", "IT-WS-03"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "00:00",
+      "to": "23:59"
+    },
+    {
+      "id": "fact-patch-download",
+      "name": "Weekly patch download",
+      "description": "Every Wednesday night the script C:\\IT\\PatchSync.ps1 uses the Windows tool bitsadmin.exe to download that week's patches from http://srv-deploy-01.fernbrook.internal/patches/ onto each server. It never downloads from outside the company.",
+      "program": "bitsadmin.exe",
+      "accounts": ["svc_patch"],
+      "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-PRINT-01"],
+      "days": ["Wed"],
+      "from": "03:00",
+      "to": "04:00"
+    },
+    {
+      "id": "fact-teamchat-install",
+      "name": "TeamChat install",
+      "description": "IT installs the company chat app, TeamChat, through DeployAgent.exe on new or rebuilt computers. The installer, TeamChatSetup.exe, sets TeamChat to start when the user logs in by adding it to the Run key in the registry.",
+      "program": "TeamChatSetup.exe",
+      "accounts": ["SYSTEM"],
+      "hosts": ["MGMT-LAPTOP-01", "MGMT-LAPTOP-02", "FIN-LAPTOP-01", "FIN-LAPTOP-02", "FIN-LAPTOP-03", "FIN-LAPTOP-04", "HR-LAPTOP-01", "HR-LAPTOP-02", "SALES-LAPTOP-01", "SALES-LAPTOP-02", "SALES-LAPTOP-03", "SALES-LAPTOP-04", "IT-WS-01", "IT-WS-02", "IT-WS-03"],
+      "days": ["Tue"],
+      "from": "09:00",
+      "to": "17:30"
+    },
+    {
+      "id": "fact-aws-ssm-agent",
+      "name": "Amazon cloud agent",
+      "description": "Every server runs Amazon's management agent, amazon-ssm-agent.exe, and its helper ssm-agent-worker.exe, as SYSTEM. Many times a day they start PowerShell without a window to read the Windows version, drivers and network settings, and sends the results to Amazon.",
+      "program": "amazon-ssm-agent.exe",
+      "accounts": ["SYSTEM"],
+      "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "00:00",
+      "to": "23:59"
+    },
+    {
+      "id": "fact-ec2-launch",
+      "name": "Amazon server start-up scripts",
+      "description": "When a server starts, Amazon's start-up scripts in C:\\ProgramData\\Amazon\\EC2-Windows\\Launch\\ run in PowerShell as SYSTEM. They set up the server and include scripts such as Send-AdminCredentials.ps1 and Install-EgpuManager.ps1. Their code uses short PowerShell aliases and web requests, so it can look scrambled. When an IT admin logs in to a server, RunWallpaperSetupInit.cmd in the Startup folder also runs the module Ec2Launch.psd1 to set the desktop wallpaper.",
+      "program": "powershell.exe",
+      "accounts": ["SYSTEM", "dmorgan", "rpatel"],
+      "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "00:00",
+      "to": "23:59"
+    },
+    {
+      "id": "fact-ansible-config",
+      "name": "Ansible server settings run",
+      "description": "On weekday mornings IT's server management tool, Ansible, connects to each server as svc_ansible and applies the standard settings. Ansible starts PowerShell with an encoded command (its standard wrapper), reads values such as the last boot time, and may restart the server with the message \"Reboot initiated by Ansible\".",
+      "program": "powershell.exe",
+      "accounts": ["svc_ansible"],
+      "hosts": ["SRV-DC-01", "SRV-FILE-01", "SRV-ACCT-01", "SRV-DEPLOY-01", "SRV-PRINT-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "from": "07:00",
+      "to": "10:00"
+    },
+    {
+      "id": "fact-explorer-powershell",
+      "name": "PowerShell opened from File Explorer",
+      "description": "IT staff open PowerShell in a folder with File Explorer's \"Open PowerShell window here\" menu. Windows starts it through DllHost.exe with a short encoded command that only moves to that folder (Set-Location).",
+      "program": "powershell.exe",
+      "accounts": ["dmorgan", "rpatel", "lchen"],
+      "hosts": ["IT-WS-01", "IT-WS-02", "IT-WS-03"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "from": "09:00",
+      "to": "17:30"
+    },
+    {
+      "id": "fact-oncall-checklist",
+      "name": "On-call checklist task",
+      "description": "The IT admin on call logs in to the domain controller in the evening to check the overnight jobs. A scheduled task named \"Run Notepad\" opens the on-call checklist in Notepad when they log in.",
+      "program": "notepad.exe",
+      "accounts": ["dmorgan", "rpatel"],
+      "hosts": ["SRV-DC-01"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "from": "18:00",
+      "to": "23:59"
+    },
+    {
+      "id": "fact-auto-shutdown",
+      "name": "Laptop power saving",
+      "description": "Staff who finish at 15:30 are asked by IT's power-saving guide to schedule their laptop to shut down then. The guide gives the exact command: schtasks /create /sc once /tn \"auto shutdown my computer\" /tr \"shutdown -s\" /st 15:30",
+      "program": "schtasks.exe",
+      "accounts": ["hcole", "pdas", "ahughes", "mokafor", "sbello", "jtan", "ewright", "nkaur", "tobrien", "cmendes", "gwatts"],
+      "hosts": ["MGMT-LAPTOP-01", "MGMT-LAPTOP-02", "FIN-LAPTOP-01", "FIN-LAPTOP-02", "FIN-LAPTOP-03", "FIN-LAPTOP-04", "HR-LAPTOP-01", "HR-LAPTOP-02", "SALES-LAPTOP-01", "SALES-LAPTOP-02", "SALES-LAPTOP-03"],
+      "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "from": "08:00",
+      "to": "15:30"
+    }
+  ]
+}

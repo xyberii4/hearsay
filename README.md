@@ -21,7 +21,7 @@ Every download is pinned to a fixed version at the top of each script, so a re-r
 
 ## Data
 
-Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`).
+Test data lives outside the repo, in the folder named by `DATA_DIR` in `.env` (see `.env.example`). The company facts are written by hand, so they live in the repo, in `company/facts.json`.
 
 ```
 $DATA_DIR/
@@ -29,8 +29,6 @@ $DATA_DIR/
 ├── tools/
 │   └── zircolite/  the Zircolite install (scripts/generate-alerts.sh)
 ├── hits/       the Sigma rules that fired on each recording (scripts/generate-alerts.sh)
-├── company/
-│   └── facts.json  facts about the pretend company
 ├── alerts/
 │   ├── practice/   one JSON file per alert, given to the agent
 │   └── locked/
@@ -97,7 +95,7 @@ An alert may only be labelled `close` if a fact about the pretend company explai
 
 ### Company facts
 
-`company/facts.json`, describes a made-up firm. Every fact has an `id` such as `fact-jtan`, so the agent can cite it as evidence. All times are UTC.
+`company/facts.json` in the repo describes a made-up firm. Every fact has an `id` such as `fact-jtan`, so the agent can cite it as evidence. All times are UTC.
 
 | Section | What it holds |
 | --- | --- |

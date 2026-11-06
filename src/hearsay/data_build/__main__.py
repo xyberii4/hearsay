@@ -1,5 +1,5 @@
 """
-lists the picked attack alerts
+lists the picked attack alerts, and how many are harmless by hand label
 uv run python -m hearsay.data_build <hits folder>
 """
 
@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from hearsay.data_build.detections import load_detections
+from hearsay.data_build.hand_labels import HAND_LABELS, apply_hand_labels
 from hearsay.data_build.selection import select_attacks
 
 SUMMARY_FIELDS = [
@@ -21,7 +22,8 @@ SUMMARY_FIELDS = [
 
 def main():
     detections = load_detections(Path(sys.argv[1]))
-    selected = select_attacks(detections)
+    attacks, tricky, harmless = apply_hand_labels(detections, HAND_LABELS)
+    selected = select_attacks(attacks) + tricky
 
     for detection in selected:
         event = detection.events[0]
@@ -44,7 +46,8 @@ def main():
             f"from {len(recordings)} recordings"
         )
 
-    print(f"total: {len(selected)}")
+    print(f"total: {len(selected)}, of which tricky: {len(tricky)}")
+    print(f"harmless by hand label: {len(harmless)}")
 
 
 if __name__ == "__main__":
