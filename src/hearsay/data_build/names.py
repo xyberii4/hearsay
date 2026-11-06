@@ -5,7 +5,12 @@ would give away an alert as an attack
 each lab computer is mapped to a company computer that fits the attack
 """
 
-from dataclasses import dataclass, field
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from hearsay.data_build.detections import Detection
 
 
 @dataclass(frozen=True)
@@ -39,7 +44,10 @@ NAMES: dict[str, dict[str, Machine]] = {
         "WORKSTATION5.theshire.local": Machine("HR-LAPTOP-02", {"pgustavo": "nkaur"}),
     },
     "otrf/T1003.001/empire_mimikatz_lsadump_patch": {
-        "WORKSTATION5.theshire.local": Machine("MGMT-LAPTOP-02", {"pgustavo": "pdas"}),
+        # wardog is the local admin account, rid 500, in the dumped password list
+        "WORKSTATION5.theshire.local": Machine(
+            "MGMT-LAPTOP-02", {"pgustavo": "pdas", "wardog": "Administrator"}
+        ),
     },
     "otrf/T1003.001/psh_lsass_memory_dump_comsvcs": {
         "WORKSTATION5": Machine("IT-WS-03", {"wardog": "lchen"}),
@@ -233,3 +241,121 @@ NAMES: dict[str, dict[str, Machine]] = {
         "win10-base": Machine("HR-LAPTOP-01"),
     },
 }
+
+BUILT_IN_USERS = {"administrator", "admin", "system", "user"}
+
+# windows cuts computer names to 15 characters in DOMAIN\user
+NETBIOS_LENGTH = 15
+
+_START = r"(?<![\w-])"
+_END = r"(?![\w-])"
+
+
+def rename(detection: Detection) -> Detection:
+    """swap every lab computer, user and domain name for company version"""
+
+    recording = str(detection.log.parent)
+
+    if recording not in NAMES:
+        raise ValueError(f"no company names for recording {recording}")
+
+    machines = NAMES[recording]
+
+    if detection.host not in machines:
+        raise ValueError(
+            f"lab computer {detection.host} in {recording} has no company name"
+        )
+
+    computers = {}
+    for lab, machine in machines.items():
+        short = lab.split(".")[0]
+        computers[short] = computers[short[:NETBIOS_LENGTH]] = machine.name
+
+    users = machines[detection.host].users
+    built_in = _with_short_names(
+        {
+            lab: company
+            for lab, company in users.items()
+            if lab.lower() in BUILT_IN_USERS
+        }
+    )
+
+    lab_only = _with_short_names(
+        {
+            lab: company
+            for lab, company in users.items()
+            if lab.lower() not in BUILT_IN_USERS
+        }
+    )
+
+    def rewrite(value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+
+        value = _swap(value, DOMAINS)
+        value = _swap_accounts(value, built_in, computers)
+        value = _swap(value, lab_only)
+
+        return _swap(value, computers)
+
+    return replace(
+        detection,
+        host=machines[detection.host].name,
+        events=[
+            {k: rewrite(v) for k, v in event.items()} for event in detection.events
+        ],
+    )
+
+
+def _with_short_names(users: dict[str, str]) -> dict[str, str]:
+    """lowercase lab user -> company user, plus 8.3 short form for windows paths
+
+    e.g. C:\\Users\\ADMINI~1 for Administrator
+    """
+
+    names = {}
+
+    for lab, company in users.items():
+        names[lab.lower()] = company
+
+        if len(lab) > 8:
+            names[f"{lab[:6]}~1".lower()] = (
+                f"{company[:6]}~1".upper() if len(company) > 8 else company
+            )
+
+    return names
+
+
+def _swap_accounts(text: str, users: dict[str, str], computers: dict[str, str]) -> str:
+    """rename users only right after DOMAIN\\ or Users\\"""
+
+    if not users:
+        return text
+
+    owners = ["NT AUTHORITY", "Users", COMPANY_NETBIOS, *computers]
+    pattern = rf"{_START}({_any(owners)})\\({_any(users)}){_END}"
+
+    def swap(match: re.Match[str]) -> str:
+        owner = match[1]
+
+        if owner.upper() == "NT AUTHORITY":
+            owner = COMPANY_NETBIOS
+
+        return f"{owner}\\{users[match[2].lower()]}"
+
+    return re.sub(pattern, swap, text, flags=re.IGNORECASE)
+
+
+def _swap(text: str, names: dict[str, str]) -> str:
+    if not names:
+        return text
+
+    lower = {lab.lower(): company for lab, company in names.items()}
+    pattern = rf"{_START}({_any(names)}){_END}"
+
+    return re.sub(pattern, lambda m: lower[m[1].lower()], text, flags=re.IGNORECASE)
+
+
+def _any(names: Iterable[str]) -> str:
+    # longest first, so "nas.domain" wins over "NAS"
+    return "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
