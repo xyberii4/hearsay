@@ -1,6 +1,6 @@
 """
 lists the picked attack alerts, and how many are harmless by hand label
-every alert is renamed and scrubbed
+every alert is renamed and scrubbed, then moved into company timeline
 uv run python -m hearsay.data_build <hits folder>
 """
 
@@ -12,6 +12,9 @@ from hearsay.data_build.hand_labels import HAND_LABELS, apply_hand_labels
 from hearsay.data_build.names import rename
 from hearsay.data_build.scrub import check_clues, scrub
 from hearsay.data_build.selection import select_attacks
+from hearsay.data_build.timeline import company_days, load_routines, move
+
+FACTS = Path(__file__).parents[3] / "company" / "facts.json"
 
 SUMMARY_FIELDS = [
     "CommandLine",
@@ -31,6 +34,15 @@ def main():
     harmless = [(scrub(rename(d)), label) for d, label in harmless]
 
     check_clues(selected + [d for d, _ in harmless])
+
+    routines = load_routines(FACTS)
+    shifts = company_days(
+        [(d, None) for d in selected]
+        + [(d, routines.get(label.fact)) for d, label in harmless]
+    )
+
+    selected = [move(d, shifts) for d in selected]
+    harmless = [(move(d, shifts), label) for d, label in harmless]
 
     for detection in selected:
         event = detection.events[0]
