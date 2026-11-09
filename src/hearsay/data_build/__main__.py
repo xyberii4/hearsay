@@ -1,6 +1,7 @@
 """
 lists the picked attack alerts, and how many are harmless by hand label
-every alert is renamed and scrubbed, then moved into company timeline
+every alert is renamed, scrubbed, moved into company timeline, then split
+into dev and test sets
 uv run python -m hearsay.data_build <hits folder>
 """
 
@@ -12,6 +13,7 @@ from hearsay.data_build.hand_labels import HAND_LABELS, apply_hand_labels
 from hearsay.data_build.names import rename
 from hearsay.data_build.scrub import check_clues, scrub
 from hearsay.data_build.selection import select_attacks
+from hearsay.data_build.split import dev_recordings
 from hearsay.data_build.timeline import company_days, load_routines, move
 
 FACTS = Path(__file__).parents[3] / "company" / "facts.json"
@@ -44,6 +46,8 @@ def main():
     selected = [move(d, shifts) for d in selected]
     harmless = [(move(d, shifts), label) for d, label in harmless]
 
+    dev = dev_recordings(selected + [d for d, _ in harmless])
+
     for detection in selected:
         event = detection.events[0]
         what = next((str(event[f]) for f in SUMMARY_FIELDS if f in event), "")
@@ -67,6 +71,12 @@ def main():
 
     print(f"total: {len(selected)}, of which tricky: {len(tricky)}")
     print(f"harmless by hand label: {len(harmless)}")
+
+    for name, in_set in [("dev", True), ("test", False)]:
+        attacks_in = [d for d in selected if (d.log.parent in dev) == in_set]
+        harmless_in = [d for d, _ in harmless if (d.log.parent in dev) == in_set]
+
+        print(f"{name}: {len(attacks_in)} attacks, {len(harmless_in)} harmless")
 
 
 if __name__ == "__main__":
