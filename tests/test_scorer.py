@@ -15,9 +15,9 @@ from hearsay.scoring.scorer import (
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def _practice_score(agent: Callable[[Alert], Verdict]) -> Score:
-    alerts = load_alerts(FIXTURES / "alerts" / "practice")
-    answers = load_answers(FIXTURES / "answers" / "practice.jsonl")
+def _dev_score(agent: Callable[[Alert], Verdict]) -> Score:
+    alerts = load_alerts(FIXTURES / "alerts" / "dev")
+    answers = load_answers(FIXTURES / "answers" / "dev.jsonl")
     return score(answers, {alert.alert_id: agent(alert) for alert in alerts})
 
 
@@ -27,7 +27,7 @@ def _practice_score(agent: Callable[[Alert], Verdict]) -> Score:
     ids=["escalate-all", "unsure-counts-as-escalate"],
 )
 def test_escalate_everything(agent, unsure_rate):
-    result = _practice_score(agent)
+    result = _dev_score(agent)
     assert (result.caught, result.missed) == (2, 0)
     assert (result.false_alarms, result.correctly_closed) == (2, 0)
     assert result.catch_rate == pytest.approx(1.0)
@@ -37,7 +37,7 @@ def test_escalate_everything(agent, unsure_rate):
 
 
 def test_only_answers_given_are_scored():
-    answers = load_answers(FIXTURES / "answers" / "practice.jsonl")
+    answers = load_answers(FIXTURES / "answers" / "dev.jsonl")
     tricky = [a for a in answers if a.tricky]
     verdicts = {a.alert_id: Verdict.ESCALATE for a in answers}
     result = score(tricky, verdicts)
@@ -45,14 +45,14 @@ def test_only_answers_given_are_scored():
 
 
 def test_missing_verdict_raises():
-    answers = load_answers(FIXTURES / "answers" / "practice.jsonl")
+    answers = load_answers(FIXTURES / "answers" / "dev.jsonl")
     verdicts = {a.alert_id: Verdict.ESCALATE for a in answers[1:]}
     with pytest.raises(KeyError, match="a-00001"):
         score(answers, verdicts)
 
 
 def test_answer_key_rejects_unsure(tmp_path):
-    key = tmp_path / "practice.jsonl"
+    key = tmp_path / "dev.jsonl"
     key.write_text('{"alert_id": "a-00009", "verdict": "unsure", "tricky": false}\n')
     with pytest.raises(ValueError, match="a-00009"):
         load_answers(key)

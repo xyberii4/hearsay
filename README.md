@@ -30,17 +30,17 @@ $DATA_DIR/
 │   └── zircolite/  the Zircolite install (scripts/generate-alerts.sh)
 ├── hits/       the Sigma rules that fired on each recording (scripts/generate-alerts.sh)
 ├── alerts/
-│   ├── practice/   one JSON file per alert, given to the agent
-│   └── locked/
+│   ├── dev/    one JSON file per alert, given to the agent
+│   └── test/
 └── answers/        the answer key, read only by the scorer
-    ├── practice.jsonl
-    └── locked.jsonl
+    ├── dev.jsonl
+    └── test.jsonl
 ```
 
 The alerts are split into two sets, and each set has its own folder and answer file:
 
-- **practice:** used freely while building and fixing the agent.
-- **locked:** run once, at the end. These are the published numbers.
+- **dev:** used freely while building and fixing the agent.
+- **test:** run once, at the end. These are the published numbers.
 
 A small sample in the same formats is in `tests/fixtures/`.
 
