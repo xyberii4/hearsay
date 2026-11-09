@@ -60,11 +60,14 @@ detect() {
   local format="$1" log="$2"
   local rel="${log#"$raw"/}"
   local out="$hits/${rel%.*}.json"
-  [[ -f "$out" ]] && return
+  local events="$hits/${rel%.*}.events.jsonl"
+  [[ -f "$out" && -f "$events" ]] && return
   echo "detect: $rel"
   mkdir -p "$(dirname "$out")"
+  rm -f "$work"/flattened_events_*.json
   (cd "$work" && zircolite "$format" --events "$log" --ruleset "$ruleset" \
-    -o "$out.partial" -l zircolite.log >/dev/null)
+    -o "$out.partial" -l zircolite.log --keepflat >/dev/null)
+  mv "$work"/flattened_events_*.json "$events"
   mv "$out.partial" "$out"
 }
 
