@@ -125,12 +125,14 @@ HAND_LABELS: dict[tuple[str, str, str], Drop | Tricky | Close] = {
 def apply_hand_labels(
     detections: list[Detection],
     labels: dict[tuple[str, str, str], Drop | Tricky | Close],
-) -> tuple[list[Detection], list[Detection], list[tuple[Detection, Close]]]:
+) -> tuple[
+    list[Detection], list[tuple[Detection, Tricky]], list[tuple[Detection, Close]]
+]:
     """split alerts into attacks, tricky and close
 
     attacks: no hand label, proceed to random draw
     tricky: picked by hand
-    harmless: explained by compnay fact
+    harmless: explained by company fact
     """
 
     keys = {_key(detection) for detection in detections}
@@ -149,7 +151,7 @@ def apply_hand_labels(
         if label is None:
             attacks.append(detection)
         elif isinstance(label, Tricky):
-            tricky.append(detection)
+            tricky.append((detection, label))
         elif isinstance(label, Close):
             harmless.append((detection, label))
 

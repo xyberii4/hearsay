@@ -14,6 +14,7 @@ class Answer:
     alert_id: str
     verdict: Verdict
     tricky: bool
+    fact: str | None = None  # the fact that explains a close
 
 
 def load_answers(path: Path) -> list[Answer]:

@@ -2,7 +2,10 @@
 lists the picked attack alerts, and how many are harmless by hand label
 every alert is renamed, scrubbed, moved into company timeline, then split
 into dev and test sets
+
 the events around the alerts are saved for agent's tools to search
+the alert files and answer key are written for each set
+
 uv run python -m hearsay.data_build <hits folder> <output folder>
 """
 
@@ -11,12 +14,13 @@ from pathlib import Path
 
 from hearsay.data_build.detections import load_detections
 from hearsay.data_build.events import save_events, surroundings
-from hearsay.data_build.hand_labels import HAND_LABELS, apply_hand_labels
+from hearsay.data_build.hand_labels import HAND_LABELS, Close, apply_hand_labels
 from hearsay.data_build.names import rename
 from hearsay.data_build.scrub import check_clues, scrub
 from hearsay.data_build.selection import select_attacks
 from hearsay.data_build.split import dev_recordings
 from hearsay.data_build.timeline import company_days, load_routines, move
+from hearsay.data_build.write import write_sets
 
 FACTS = Path(__file__).parents[3] / "company" / "facts.json"
 
@@ -35,30 +39,34 @@ def main():
 
     detections = load_detections(hits)
     attacks, tricky, harmless = apply_hand_labels(detections, HAND_LABELS)
-    selected = select_attacks(attacks) + tricky
+    alerts = [(d, None) for d in select_attacks(attacks)] + tricky + harmless
 
     # widened before renaming, as the events files hold the lab names and times
-    windows = surroundings(selected + [d for d, _ in harmless], hits)
+    windows = surroundings([d for d, _ in alerts], hits)
 
-    selected = [scrub(rename(d)) for d in selected]
-    harmless = [(scrub(rename(d)), label) for d, label in harmless]
+    alerts = [(scrub(rename(d)), label) for d, label in alerts]
     windows = [scrub(rename(d)) for d in windows]
 
-    check_clues(selected + [d for d, _ in harmless] + windows)
+    check_clues([d for d, _ in alerts] + windows)
 
     routines = load_routines(FACTS)
     shifts = company_days(
-        [(d, None) for d in selected]
-        + [(d, routines.get(label.fact)) for d, label in harmless]
+        [
+            (d, routines.get(label.fact) if isinstance(label, Close) else None)
+            for d, label in alerts
+        ]
     )
 
-    selected = [move(d, shifts) for d in selected]
-    harmless = [(move(d, shifts), label) for d, label in harmless]
+    alerts = [(move(d, shifts), label) for d, label in alerts]
     windows = [move(d, shifts) for d in windows]
 
     save_events(windows, output / "events.jsonl")
 
-    dev = dev_recordings(selected + [d for d, _ in harmless])
+    dev = dev_recordings([d for d, _ in alerts])
+    write_sets(alerts, dev, output)
+
+    selected = [d for d, label in alerts if not isinstance(label, Close)]
+    harmless = [d for d, label in alerts if isinstance(label, Close)]
 
     for detection in selected:
         event = detection.events[0]
@@ -86,7 +94,7 @@ def main():
 
     for name, in_set in [("dev", True), ("test", False)]:
         attacks_in = [d for d in selected if (d.log.parent in dev) == in_set]
-        harmless_in = [d for d, _ in harmless if (d.log.parent in dev) == in_set]
+        harmless_in = [d for d in harmless if (d.log.parent in dev) == in_set]
 
         print(f"{name}: {len(attacks_in)} attacks, {len(harmless_in)} harmless")
 

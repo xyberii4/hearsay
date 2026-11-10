@@ -29,6 +29,7 @@ $DATA_DIR/
 ├── tools/
 │   └── zircolite/  the Zircolite install (scripts/generate-alerts.sh)
 ├── hits/       the Sigma rules that fired on each recording (scripts/generate-alerts.sh)
+├── events.jsonl    the events the agent's tools search
 ├── alerts/
 │   ├── dev/    one JSON file per alert, given to the agent
 │   └── test/
@@ -46,7 +47,7 @@ A small sample in the same formats is in `tests/fixtures/`.
 
 ### Alert
 
-One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent is given about the alert.
+One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent is given about the alert. The examples use short IDs; the build makes IDs like `a-3f9c1e20ab`.
 
 ```json
 {
@@ -68,13 +69,13 @@ One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent
 
 | Field | Meaning |
 | --- | --- |
-| `alert_id` | Unique ID, matching the answer key |
+| `alert_id` | Unique ID, matching the answer key. A hash of where the alert came from, so it stays the same when alerts are added |
 | `time` | When the alert fired, UTC |
 | `rule` | Title of the Sigma rule that raised it |
 | `severity` | The rule's level: `low`, `medium`, `high` or `critical` |
 | `attack_type` | ATT&CK technique the rule looks for. This is what the rule suspects, not the answer |
-| `host`, `user` | Computer and account involved |
-| `details` | Fields of the triggering event, which vary by rule |
+| `host`, `user` | Computer and account involved. `user` is empty when the event names no account |
+| `details` | Fields of the triggering event, which vary by rule: `process`, `command`, `started_by`, `script`, `file`, `registry_key`, … |
 | `event_ids` | Events that triggered the alert, which the agent's tools can look up |
 
 ### Answer key
@@ -82,7 +83,7 @@ One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent
 One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 
 ```json
-{"alert_id": "a-00001", "verdict": "escalate", "tricky": false}
+{"alert_id": "a-00001", "verdict": "escalate", "tricky": false, "fact": null}
 ```
 
 | Field | Meaning |
@@ -90,6 +91,7 @@ One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 | `alert_id` | Matches the alert file |
 | `verdict` | The right answer: `escalate` or `close` |
 | `tricky` | `true` for alerts built to mislead. Scored separately |
+| `fact` | For `close`, the ID of the company fact that explains the alert. `null` for `escalate` |
 
 An alert may only be labelled `close` if a fact about the pretend company explains it.
 
