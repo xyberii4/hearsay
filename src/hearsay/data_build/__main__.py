@@ -2,13 +2,15 @@
 lists the picked attack alerts, and how many are harmless by hand label
 every alert is renamed, scrubbed, moved into company timeline, then split
 into dev and test sets
-uv run python -m hearsay.data_build <hits folder>
+the events around the alerts are saved for agent's tools to search
+uv run python -m hearsay.data_build <hits folder> <output folder>
 """
 
 import sys
 from pathlib import Path
 
 from hearsay.data_build.detections import load_detections
+from hearsay.data_build.events import save_events, surroundings
 from hearsay.data_build.hand_labels import HAND_LABELS, apply_hand_labels
 from hearsay.data_build.names import rename
 from hearsay.data_build.scrub import check_clues, scrub
@@ -29,13 +31,20 @@ SUMMARY_FIELDS = [
 
 
 def main():
-    detections = load_detections(Path(sys.argv[1]))
+    hits, output = Path(sys.argv[1]), Path(sys.argv[2])
+
+    detections = load_detections(hits)
     attacks, tricky, harmless = apply_hand_labels(detections, HAND_LABELS)
+    selected = select_attacks(attacks) + tricky
 
-    selected = [scrub(rename(d)) for d in select_attacks(attacks) + tricky]
+    # widened before renaming, as the events files hold the lab names and times
+    windows = surroundings(selected + [d for d, _ in harmless], hits)
+
+    selected = [scrub(rename(d)) for d in selected]
     harmless = [(scrub(rename(d)), label) for d, label in harmless]
+    windows = [scrub(rename(d)) for d in windows]
 
-    check_clues(selected + [d for d, _ in harmless])
+    check_clues(selected + [d for d, _ in harmless] + windows)
 
     routines = load_routines(FACTS)
     shifts = company_days(
@@ -45,6 +54,9 @@ def main():
 
     selected = [move(d, shifts) for d in selected]
     harmless = [(move(d, shifts), label) for d, label in harmless]
+    windows = [move(d, shifts) for d in windows]
+
+    save_events(windows, output / "events.jsonl")
 
     dev = dev_recordings(selected + [d for d, _ in harmless])
 

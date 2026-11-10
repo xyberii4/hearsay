@@ -12,7 +12,7 @@ BURST_GAP = timedelta(minutes=5)
 
 LEVELS = ["critical", "high", "medium", "low", "informational"]
 
-# splunk and otrf name the time differently
+# splunk and otrf use different time formats
 # SystemTime and UtcTime are utc
 # EventTime and TimeCreated are otrf local times with unknown offset, only for ordering within log
 TIME_FIELDS = ["SystemTime", "UtcTime", "EventTime", "TimeCreated"]
@@ -59,7 +59,7 @@ def load_detections(hits: Path) -> list[Detection]:
             # rule's events not used by previous rules, oldest first
             events = sorted(
                 (event for event in rule["matches"] if event["row_id"] not in claimed),
-                key=_event_time,
+                key=event_time,
             )
             claimed.update(event["row_id"] for event in events)
 
@@ -79,8 +79,8 @@ def load_detections(hits: Path) -> list[Detection]:
                             rule=rule["title"],
                             level=rule["rule_level"],
                             host=host,
-                            start=_event_time(burst[0]),
-                            end=_event_time(burst[-1]),
+                            start=event_time(burst[0]),
+                            end=event_time(burst[-1]),
                             events=burst,
                         )
                     )
@@ -92,7 +92,7 @@ def _bursts(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     bursts = [[events[0]]]
 
     for event in events[1:]:
-        if _event_time(event) - _event_time(bursts[-1][-1]) > BURST_GAP:
+        if event_time(event) - event_time(bursts[-1][-1]) > BURST_GAP:
             bursts.append([])
 
         bursts[-1].append(event)
@@ -100,7 +100,7 @@ def _bursts(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     return bursts
 
 
-def _event_time(event: dict[str, Any]) -> datetime:
+def event_time(event: dict[str, Any]) -> datetime:
     # get first time field the event uses
     field = next(field for field in TIME_FIELDS if field in event)
     time = datetime.fromisoformat(event[field].removesuffix(" UTC"))
