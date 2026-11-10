@@ -7,15 +7,17 @@ An AI agent that triages security alerts: it reads an alert, looks things up, an
 **Prerequisites:** `git`, `git-lfs`, `curl`, `unzip` and [uv](https://docs.astral.sh/uv/).
 
 1. Copy `.env.example` to `.env` and set `DATA_DIR` to the full path of a folder
-2. Run the two scripts below from the repo root
+2. Run `make data` from the repo root
 
 ```shell
-./scripts/fetch-raw.sh
-./scripts/generate-alerts.sh
+make data
 ```
 
-- `fetch-raw.sh` downloads the attack recordings (OTRF, Splunk `attack_data`) and the SigmaHQ rules into `raw/`.
-- `generate-alerts.sh` installs [Zircolite](https://github.com/wagga40/Zircolite) into `tools/zircolite/`, runs the Sigma rules over each recording and saves the matches to `hits/`.
+It runs three steps in order:
+
+- `scripts/fetch-raw.sh` downloads the attack recordings (OTRF, Splunk `attack_data`) and the SigmaHQ rules into `raw/`.
+- `scripts/generate-alerts.sh` installs [Zircolite](https://github.com/wagga40/Zircolite) into `tools/zircolite/`, runs the Sigma rules over each recording and saves the matches to `hits/`.
+- `python -m hearsay.data_build` turns the matches into `events.jsonl`, the alert files and the answer key.
 
 Every download is pinned to a fixed version at the top of each script, so a re-run gives the same data. After changing a pin, delete `hits/` so the rules run again.
 
