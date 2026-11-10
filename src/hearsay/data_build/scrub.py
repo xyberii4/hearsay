@@ -8,6 +8,7 @@ import base64
 import binascii
 import re
 from dataclasses import replace
+from functools import cache
 from typing import Any
 
 from hearsay.data_build.detections import Detection
@@ -45,6 +46,16 @@ TOOL_TEXT = [
     (r"MordorSchtask", "DailySync"),
     (r"MordorElevated", "UserInit"),
     (r"T\d{4}_\d{3}_", ""),
+    # atomic red team's install folders, raw links and test harness, seen around the alerts
+    (r"atomic-red-team-new_atomic_T\d{4}_\d{3}", "tools-new"),
+    (r"atomic-red-team-", "tools-"),
+    (rf"/master/atomics/{_TECHNIQUE}/(?:bin|src)/", "/main/"),
+    (r"AtomicTestHarnesses", "TestHarnesses"),
+    (r"AtomicTest", "SelfTest"),
+    # last, anything still named after atomic red team or a technique,
+    # e.g. its test files T1055.dll and Get-AtomicTechnique.ps1
+    (r"Atomic", "Helper"),
+    (r"\bT(?=\d{4}\b)", "v"),
 ]
 
 # words that point to a test lab or an attack type
@@ -81,22 +92,28 @@ def check_clues(detections: list[Detection]):
             for key, value in event.items()
         ]
 
-        for key, text in texts:
-            for plain in [text, *_decoded(text)]:
-                found += [
-                    f"{detection.log.parent} {key}: {match[0]}"
-                    for match in CLUES.finditer(plain)
-                ]
+        found += [
+            f"{detection.log.parent} {key}: {clue}"
+            for key, text in texts
+            for clue in _clues(text)
+        ]
 
     if found:
         raise ValueError(f"clues left in the alerts: {sorted(set(found))}")
 
 
+# events repeat the same values many times, e.g. a program path, so each is worked out once
+@cache
 def _swap_tool_text(value: Any) -> Any:
     if not isinstance(value, str):
         return value
 
     return _ENCODED.sub(lambda m: _reencode(m[0]), _swap_plain(value))
+
+
+@cache
+def _clues(text: str) -> list[str]:
+    return [m[0] for plain in [text, *_decoded(text)] for m in CLUES.finditer(plain)]
 
 
 def _swap_plain(text: str) -> str:

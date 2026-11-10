@@ -40,6 +40,26 @@ def test_swaps_test_tool_text():
     assert scrub(_detection(event)).events[0]["Image"] == "C:\\Tools\\procdump.exe"
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (
+            "C:\\AtomicRedTeam\\tmp\\atomic-red-team-local-master\\T1055.dll",
+            "C:\\Tools\\tmp\\tools-local-master\\v1055.dll",
+        ),
+        (
+            "C:\\Tools\\Public\\Get-AtomicTechnique.ps1",
+            "C:\\Tools\\Public\\Get-HelperTechnique.ps1",
+        ),
+    ],
+    ids=["file named after a technique", "any other atomic name"],
+)
+def test_swaps_leftover_tool_and_technique_names(path, expected):
+    event = {"TargetFilename": path}
+
+    assert scrub(_detection(event)).events[0]["TargetFilename"] == expected
+
+
 def test_swaps_test_tool_text_inside_encoded_powershell():
     event = {
         "CommandLine": f"powershell -enc {_encode('Invoke-AtomicTest "T1003.001" -Cleanup')}"

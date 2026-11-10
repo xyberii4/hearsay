@@ -8,6 +8,7 @@ each lab computer is mapped to a company computer that fits the attack
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
+from functools import cache
 from typing import Any
 
 from hearsay.data_build.detections import Detection
@@ -30,6 +31,7 @@ DOMAINS = {
     "contoso.local": COMPANY_DOMAIN,
     "nas.domain": COMPANY_DOMAIN,
     "THESHIRE": COMPANY_NETBIOS,
+    "MORDOR": COMPANY_NETBIOS,
     "ATTACKRANGE": COMPANY_NETBIOS,
     "NAS": COMPANY_NETBIOS,
 }
@@ -56,11 +58,14 @@ NAMES: dict[str, dict[str, Machine]] = {
         "WORKSTATION5.theshire.local": Machine(
             "SALES-LAPTOP-02", {"pgustavo": "cmendes"}
         ),
+        # the lab's domain controller, seen in the events around the alerts
+        "MORDORDC": Machine("SRV-DC-01"),
     },
     "otrf/T1053.005/empire_schtasks_creation_execution_elevated_user": {
         "WORKSTATION5.theshire.local": Machine(
             "FIN-LAPTOP-02", {"pgustavo": "ahughes"}
         ),
+        "MORDORDC": Machine("SRV-DC-01"),
     },
     "otrf/T1053.005/empire_schtasks_creation_standard_user": {
         "WORKSTATION5.theshire.local": Machine(
@@ -76,10 +81,13 @@ NAMES: dict[str, dict[str, Machine]] = {
         "WORKSTATION5": Machine("HR-LAPTOP-01", {"wardog": "ewright"}),
     },
     "otrf/T1547.001/empire_persistence_registry_modification_run_keys_elevated_user": {
-        "WORKSTATION5.mordor.local": Machine("MGMT-LAPTOP-01"),
+        "WORKSTATION5.mordor.local": Machine("MGMT-LAPTOP-01", {"pgustavo": "hcole"}),
     },
     "otrf/T1547.001/empire_persistence_registry_modification_run_keys_standard_user": {
-        "WORKSTATION5.theshire.local": Machine("SALES-LAPTOP-03"),
+        "WORKSTATION5.theshire.local": Machine(
+            "SALES-LAPTOP-03", {"pgustavo": "gwatts"}
+        ),
+        "MORDORDC": Machine("SRV-DC-01"),
     },
     # splunk
     "splunk/T1003.001/atomic_red_team": {
@@ -288,6 +296,8 @@ def rename(detection: Detection) -> Detection:
         }
     )
 
+    # cached, as events repeat the same values many times
+    @cache
     def rewrite(value: Any) -> Any:
         if not isinstance(value, str):
             return value
