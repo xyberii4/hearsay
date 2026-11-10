@@ -18,7 +18,7 @@ from hearsay.data_build.hand_labels import HAND_LABELS, Close, apply_hand_labels
 from hearsay.data_build.names import rename
 from hearsay.data_build.scrub import check_clues, scrub
 from hearsay.data_build.selection import select_attacks
-from hearsay.data_build.split import dev_recordings
+from hearsay.data_build.split import DEV_RECORDINGS, dev_recordings
 from hearsay.data_build.timeline import company_days, load_routines, move
 from hearsay.data_build.write import write_sets
 
@@ -62,7 +62,7 @@ def main():
 
     save_events(windows, output / "events.jsonl")
 
-    dev = dev_recordings([d for d, _ in alerts])
+    dev = dev_recordings([d for d, _ in alerts], DEV_RECORDINGS)
     write_sets(alerts, dev, output)
 
     selected = [d for d, label in alerts if not isinstance(label, Close)]

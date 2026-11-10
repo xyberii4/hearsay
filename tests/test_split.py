@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+
 from hearsay.data_build.detections import Detection
 from hearsay.data_build.split import dev_recordings
 
@@ -34,7 +35,7 @@ def test_skips_a_recording_too_big_for_a_third():
         + _alerts("T1105", "download_to_pipe_exec", 1)
     )
 
-    assert dev_recordings(detections) == {
+    assert dev_recordings(detections, set()) == {
         _recording("T1105", "bitsadmin"),
         _recording("T1105", "download_to_pipe_exec"),
     }
@@ -46,8 +47,8 @@ def test_other_techniques_dont_change_a_techniques_split():
         alert for folder in "abcdefghi" for alert in _alerts("T1059.001", folder, 2)
     ]
 
-    alone = dev_recordings(few)
-    together = dev_recordings(few + many)
+    alone = dev_recordings(few, set())
+    together = dev_recordings(few + many, set())
 
     assert len(alone) == 3
     assert {r for r in together if r.parts[1] == "T1053.005"} == alone
