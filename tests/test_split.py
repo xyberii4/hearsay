@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-
 from hearsay.data_build.detections import Detection
 from hearsay.data_build.split import dev_recordings
 
