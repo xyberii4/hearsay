@@ -32,6 +32,21 @@ class EventKind(StrEnum):
     OTHER = "other"
 
 
+class FactKind(StrEnum):
+    PERSON = "person"
+    SERVICE_ACCOUNT = "service_account"
+    COMPUTER = "computer"
+    ROUTINE = "routine"
+
+
+# section of company/facts.json -> (kind of record, field that holds its name)
+ENTITY_SECTIONS = {
+    "people": (FactKind.PERSON, "username"),
+    "service_accounts": (FactKind.SERVICE_ACCOUNT, "username"),
+    "computers": (FactKind.COMPUTER, "name"),
+}
+
+
 # (sysmon, event id) -> (event kind, one-line summary)
 EVENT_TYPES = {
     (True, 1): (
@@ -125,6 +140,22 @@ class ProcessTree:
     process: EventSummary | None
     parent: EventSummary | None
     children: list[EventSummary]
+
+
+@dataclass(frozen=True)
+class Fact:
+    """one company record"""
+
+    id: str
+    kind: FactKind
+    record: dict[str, Any]
+    source: Source
+
+
+@dataclass(frozen=True)
+class EntityLookup:
+    note: Tagged
+    facts: list[Fact]
 
 
 # the same field spelled differently by another source's logs
@@ -257,6 +288,59 @@ class Events:
         )
 
 
+class Facts:
+    """the company's records of people, accounts, computers and routines"""
+
+    def __init__(self, records: dict[str, Any]):
+        self._entities = {}  # lowercase name -> fact
+
+        for section, (kind, name_field) in ENTITY_SECTIONS.items():
+            for record in records[section]:
+                self._entities[record[name_field].lower()] = _fact(kind, record)
+
+        self._routines = [
+            _fact(FactKind.ROUTINE, record) for record in records["routines"]
+        ]
+
+    def lookup_entity(self, name: str) -> EntityLookup:
+        """the record for a person, account or computer, then the routines naming it"""
+
+        key = _bare_name(name)
+        entity = self._entities.get(key)
+
+        if entity is None:
+            return EntityLookup(
+                Tagged(
+                    "no person, service account or computer with that name in"
+                    " the company records",
+                    Source.TRUSTED,
+                ),
+                [],
+            )
+
+        routines = [
+            routine
+            for routine in self._routines
+            if key
+            in {
+                name.lower()
+                for name in routine.record["accounts"] + routine.record["hosts"]
+            }
+        ]
+
+        if not routines:
+            routines_note = "no routines name it"
+        elif len(routines) == 1:
+            routines_note = "1 routine names it"
+        else:
+            routines_note = f"{len(routines)} routines name it"
+
+        return EntityLookup(
+            Tagged(f"found {entity.kind} {entity.id}; {routines_note}", Source.TRUSTED),
+            [entity, *routines],
+        )
+
+
 def load_events(path: Path) -> Events:
     events = []
 
@@ -274,6 +358,22 @@ def load_events(path: Path) -> Events:
             )
 
     return Events(events)
+
+
+def load_facts(path: Path) -> Facts:
+    return Facts(json.loads(path.read_text()))
+
+
+def _bare_name(name: str) -> str:
+    bare = name.rsplit("\\", 1)[-1].split("@")[0].split(".")[0]
+
+    return bare.removesuffix("$").lower()
+
+
+def _fact(kind: FactKind, record: dict[str, Any]) -> Fact:
+    details = {key: value for key, value in record.items() if key != "id"}
+
+    return Fact(record["id"], kind, details, Source.TRUSTED)
 
 
 def _event_type(fields: dict[str, Any]) -> tuple[bool, int]:

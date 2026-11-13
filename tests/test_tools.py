@@ -2,7 +2,15 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from hearsay.agent.tools import MAX_EVENTS, Event, EventKind, Events, Source
+from hearsay.agent.tools import (
+    MAX_EVENTS,
+    Event,
+    EventKind,
+    Events,
+    FactKind,
+    Facts,
+    Source,
+)
 
 START = datetime(2026, 3, 5, 10, 0, tzinfo=UTC)
 SYSMON = "Microsoft-Windows-Sysmon/Operational"
@@ -191,3 +199,52 @@ def test_tree_without_a_process_says_why(event_id, note):
     assert tree.process is None
     assert tree.note.value.startswith(note)
     assert tree.note.source == Source.TRUSTED
+
+
+RECORDS = {
+    "people": [{"id": "fact-rpatel", "username": "rpatel", "job": "IT admin"}],
+    "service_accounts": [{"id": "fact-system", "username": "SYSTEM"}],
+    "computers": [{"id": "fact-it-ws-02", "name": "IT-WS-02", "kind": "workstation"}],
+    "routines": [
+        {"id": "fact-deploy", "accounts": ["rpatel"], "hosts": ["IT-WS-02"]},
+        {"id": "fact-scan", "accounts": ["SYSTEM"], "hosts": ["IT-WS-02"]},
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["rpatel", "FERNBROOK\\RPatel", "rpatel@fernbrook.internal"],
+    ids=["plain", "domain first", "domain last"],
+)
+def test_lookup_finds_a_person_as_logs_write_them(name):
+    found = Facts(RECORDS).lookup_entity(name)
+
+    assert [fact.id for fact in found.facts] == ["fact-rpatel", "fact-deploy"]
+    assert found.facts[0].kind == FactKind.PERSON
+    assert "id" not in found.facts[0].record
+    assert found.note.value == "found person fact-rpatel; 1 routine names it"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["it-ws-02.fernbrook.internal", "FERNBROOK\\IT-WS-02$"],
+    ids=["full name", "computer account"],
+)
+def test_lookup_finds_a_computer_and_every_routine_on_it(name):
+    found = Facts(RECORDS).lookup_entity(name)
+
+    assert [fact.id for fact in found.facts] == [
+        "fact-it-ws-02",
+        "fact-deploy",
+        "fact-scan",
+    ]
+    assert all(fact.source == Source.TRUSTED for fact in found.facts)
+
+
+def test_lookup_of_an_unknown_name_says_so():
+    found = Facts(RECORDS).lookup_entity("evil")
+
+    assert found.facts == []
+    assert found.note.value.startswith("no person, service account or computer")
+    assert found.note.source == Source.TRUSTED
