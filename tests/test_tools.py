@@ -121,3 +121,73 @@ def test_long_summary_is_cut():
 
     assert len(found.events[0].summary.value) == 200
     assert found.events[0].summary.value.endswith("…")
+
+
+def _start(minute: int, guid: str, parent_guid: str) -> Event:
+    return _event(minute, ProcessGuid=guid, ParentProcessGuid=parent_guid)
+
+
+def _windows_start(minute: int, host: str, pid: str, parent_pid: str) -> Event:
+    return _event(
+        minute,
+        host,
+        4688,
+        Channel="Security",
+        NewProcessId=pid,
+        ProcessId=parent_pid,
+    )
+
+
+def test_tree_links_sysmon_processes_by_guid():
+    events = Events(
+        [
+            _start(0, "{cmd}", "{explorer}"),
+            _start(1, "{whoami}", "{cmd}"),
+            _start(2, "{net}", "{cmd}"),
+            _start(3, "{other}", "{explorer}"),
+        ]
+    )
+
+    tree = events.get_process_tree("evt-HR-LAPTOP-02-1-1")
+    assert tree.process.id == "evt-HR-LAPTOP-02-1-1"
+    assert tree.parent.id == "evt-HR-LAPTOP-02-0-1"
+    assert tree.children == []
+
+    tree = events.get_process_tree("evt-HR-LAPTOP-02-0-1")
+    assert tree.parent is None
+    assert [child.id for child in tree.children] == [
+        "evt-HR-LAPTOP-02-1-1",
+        "evt-HR-LAPTOP-02-2-1",
+    ]
+    assert "parent's start is not in the saved events" in tree.note.value
+    assert "it started 2 processes" in tree.note.value
+
+
+def test_tree_links_windows_processes_by_hex_pid_on_one_computer():
+    events = Events(
+        [
+            _windows_start(0, "IT-WS-02", "0x10", "0x4"),
+            _windows_start(1, "IT-WS-02", "0x20", "0x10"),
+            _windows_start(1, "HR-LAPTOP-02", "0x30", "0x10"),
+        ]
+    )
+
+    tree = events.get_process_tree("evt-IT-WS-02-0-4688")
+
+    assert [child.id for child in tree.children] == ["evt-IT-WS-02-1-4688"]
+
+
+@pytest.mark.parametrize(
+    ("event_id", "note"),
+    [
+        ("evt-missing", "no event evt-missing"),
+        ("evt-HR-LAPTOP-02-0-3", "evt-HR-LAPTOP-02-0-3 is not a process start"),
+    ],
+    ids=["unknown id", "not a process start"],
+)
+def test_tree_without_a_process_says_why(event_id, note):
+    tree = Events([_event(0, event_id=3)]).get_process_tree(event_id)
+
+    assert tree.process is None
+    assert tree.note.value.startswith(note)
+    assert tree.note.source == Source.TRUSTED

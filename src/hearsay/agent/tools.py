@@ -119,6 +119,14 @@ class EventSearch:
     events: list[EventSummary]
 
 
+@dataclass(frozen=True)
+class ProcessTree:
+    note: Tagged
+    process: EventSummary | None
+    parent: EventSummary | None
+    children: list[EventSummary]
+
+
 # the same field spelled differently by another source's logs
 OTHER_SPELLINGS = {"TargetFilename": "TargetFileName"}
 
@@ -134,10 +142,25 @@ class Events:
 
     def __init__(self, events: list[Event]):
         self._by_host = defaultdict(list)
+        self._by_id = {}
+        self._starts = {}  # (computer, process key) -> the event that started that process
+        self._children = defaultdict(
+            list
+        )  # (computer, parent's process key) -> the events it started, oldest first
 
         # sort by time then group by computer
         for event in sorted(events, key=lambda event: event.time):
-            self._by_host[event.host.upper()].append(event)
+            host = event.host.upper()
+
+            self._by_host[host].append(event)
+            self._by_id[event.id] = event
+
+            keys = _process_keys(event.fields)
+            if keys:
+                own, parent = keys
+
+                self._starts[host, own] = event
+                self._children[host, parent].append(event)
 
     def search_events(
         self,
@@ -183,6 +206,56 @@ class Events:
 
         return EventSearch(Tagged(note, Source.TRUSTED), kept)
 
+    def get_process_tree(self, event_id: str) -> ProcessTree:
+        """the process a process event started, one level up and one level down"""
+
+        event = self._by_id.get(event_id)
+        if event is None:
+            return _no_tree(f"no event {event_id}")
+
+        keys = _process_keys(event.fields)
+        if keys is None:
+            kind = _summary(event).kind
+
+            return _no_tree(
+                f"{event_id} is not a process start but a {kind} event;"
+                " pass the ID of a process event"
+            )
+
+        host = event.host.upper()
+        own, parent_key = keys
+
+        parent = self._starts.get((host, parent_key))
+        children = self._children.get((host, own), [])
+
+        # only events near an alert are saved, so the parent may have started earlier
+        if parent:
+            parent_note = "its parent's start is shown"
+        else:
+            parent_note = "its parent's start is not in the saved events"
+
+        if not children:
+            children_note = "it started no processes in the saved events"
+        elif len(children) > MAX_EVENTS:
+            children_note = (
+                f"it started {len(children)} processes; showing the first {MAX_EVENTS}"
+            )
+        elif len(children) == 1:
+            children_note = "it started 1 process"
+        else:
+            children_note = f"it started {len(children)} processes"
+
+        return ProcessTree(
+            Tagged(
+                f"process tree for {event_id} on {event.host}: {parent_note};"
+                f" {children_note}",
+                Source.TRUSTED,
+            ),
+            _summary(event),
+            _summary(parent) if parent else None,
+            [_summary(child) for child in children[:MAX_EVENTS]],
+        )
+
 
 def load_events(path: Path) -> Events:
     events = []
@@ -203,10 +276,35 @@ def load_events(path: Path) -> Events:
     return Events(events)
 
 
+def _event_type(fields: dict[str, Any]) -> tuple[bool, int]:
+    return "Sysmon" in fields.get("Channel", ""), int(fields.get("EventID", 0))
+
+
+def _process_keys(fields: dict[str, Any]) -> tuple[str, str] | None:
+    """(own key, parent's key) if the event starts a process, else None
+
+    sysmon links by GUID. Windows 4688 links by hex pid, which can be reused
+    """
+
+    match _event_type(fields):
+        case (True, 1) if {"ProcessGuid", "ParentProcessGuid"} <= fields.keys():
+            return fields["ProcessGuid"], fields["ParentProcessGuid"]
+        case (False, 4688) if {"NewProcessId", "ProcessId"} <= fields.keys():
+            return (
+                f"pid {int(fields['NewProcessId'], 16)}",
+                f"pid {int(fields['ProcessId'], 16)}",
+            )
+
+    return None
+
+
+def _no_tree(note: str) -> ProcessTree:
+    return ProcessTree(Tagged(note, Source.TRUSTED), None, None, [])
+
+
 def _summary(event: Event) -> EventSummary:
     fields = event.fields
-    event_id = int(fields.get("EventID", 0))
-    sysmon = "Sysmon" in fields.get("Channel", "")
+    sysmon, event_id = _event_type(fields)
 
     kind, template = EVENT_TYPES.get(
         (sysmon, event_id), (EventKind.OTHER, f"event {event_id} in {{Channel}}")
