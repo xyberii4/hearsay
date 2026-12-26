@@ -26,16 +26,18 @@ def test_every_step_is_one_line_in_order_under_one_trace(tmp_path):
     log.log_message({"role": "user", "content": "the alert"})
     log.log_reply({"content": "look up jtan"})
     log.log_tool_call("lookup_entity", {"name": "jtan"}, "no such person")
+    log.log_end("answered", 60)
 
-    start, message, reply, call = _rows(path)
+    start, message, reply, call, end = _rows(path)
 
-    assert [row["step"] for row in (start, message, reply, call)] == [
+    assert [row["step"] for row in (start, message, reply, call, end)] == [
         "start",
         "message",
         "reply",
         "tool_call",
+        "end",
     ]
-    assert len({row["trace_id"] for row in (start, message, reply, call)}) == 1
+    assert len({row["trace_id"] for row in (start, message, reply, call, end)}) == 1
 
     assert (start["alert_id"], start["model"]) == ("a-1", "some-model")
     assert start["prompt_hash"] == hashlib.sha256(b"triage this alert").hexdigest()
@@ -43,6 +45,7 @@ def test_every_step_is_one_line_in_order_under_one_trace(tmp_path):
     assert reply["reply"] == {"content": "look up jtan"}
     assert (call["tool"], call["inputs"]) == ("lookup_entity", {"name": "jtan"})
     assert call["allowed"] is True
+    assert (end["ended"], end["tokens_used"]) == ("answered", 60)
 
 
 def test_tool_result_is_logged_in_full(tmp_path):

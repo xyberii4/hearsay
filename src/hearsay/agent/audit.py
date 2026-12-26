@@ -40,6 +40,11 @@ class CallLog:
     def log_tool_call(self, tool: str, inputs: dict[str, Any], result: Any):
         self._write("tool_call", tool=tool, inputs=inputs, result=result, allowed=True)
 
+    def log_end(self, ended: str, tokens_used: int):
+        """record why the run stopped; a run that crashed has no end line"""
+
+        self._write("end", ended=ended, tokens_used=tokens_used)
+
     def _write(self, step: str, **fields: Any):
         row = {
             "trace_id": self._trace_id,
