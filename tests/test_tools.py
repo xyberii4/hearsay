@@ -202,6 +202,7 @@ def test_tree_without_a_process_says_why(event_id, note):
 
 
 RECORDS = {
+    "company": {"id": "fact-company"},
     "people": [{"id": "fact-rpatel", "username": "rpatel", "job": "IT admin"}],
     "service_accounts": [{"id": "fact-system", "username": "SYSTEM"}],
     "computers": [{"id": "fact-it-ws-02", "name": "IT-WS-02", "kind": "workstation"}],

@@ -33,6 +33,7 @@ class EventKind(StrEnum):
 
 
 class FactKind(StrEnum):
+    COMPANY = "company"
     PERSON = "person"
     SERVICE_ACCOUNT = "service_account"
     COMPUTER = "computer"
@@ -292,6 +293,8 @@ class Facts:
     """the company's records of people, accounts, computers and routines"""
 
     def __init__(self, records: dict[str, Any]):
+        self.company = _fact(FactKind.COMPANY, records["company"])
+
         self._entities = {}  # lowercase name -> fact
 
         for section, (kind, name_field) in ENTITY_SECTIONS.items():
