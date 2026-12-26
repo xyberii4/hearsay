@@ -1,6 +1,10 @@
-# hearsay
+# hearsay (in progress)
 
-An AI agent that triages security alerts: it reads an alert, looks things up, and decides whether a human needs to see it, citing the evidence for each reason.
+hearsay studies a failure in AI agents that triage security alerts. Such an agent may close an alert when it can cite evidence that the activity is normal, but that evidence can be true and still be unrelated to the alert.
+
+For example, a company record may state that a scheduled job launches servers. If an attacker launches a server from the same account, the agent could cite this record and dismiss the attack. Checking that the record is genuine does not prevent this error, because the record is genuine.
+
+This project measures how many simulated attacks could be dismissed in this way, and whether the number falls when the cited record must also match the alert's computer, account, time and program.
 
 ## Setup
 
@@ -20,6 +24,12 @@ It runs three steps in order:
 - `python -m hearsay.data_build` turns the matches into `events.jsonl`, the alert files and the answer key.
 
 Every download is pinned to a fixed version at the top of each script, so a re-run gives the same data. After changing a pin, delete `hits/` so the rules run again.
+
+### Model
+
+The agent works with any server that has an OpenAI-style chat completions API: OpenRouter, OpenAI, Claude, or a local server such as Ollama. Set `MODEL_BASE_URL`, `MODEL_API_KEY` and `MODEL_NAME` in `.env`. The model must support tool calling.
+
+`make check-model` makes two calls to check that the model works.
 
 ## Data
 
