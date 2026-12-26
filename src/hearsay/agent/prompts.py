@@ -32,3 +32,13 @@ LOOKUP_ENTITY = (
     " and every routine that names it."
 )
 SUBMIT_ANSWER = "Give the final answer. Call once, on its own, when finished."
+
+# fields of the answer
+ATTACK_TYPE = "ATT&CK technique ID only, such as T1059.001, or null if closing."
+REASONS = (
+    'Objects, never plain text: {"claim": "...", "evidence": ["evt-...", "fact-..."]}'
+)
+EVIDENCE = (
+    "Event or company record IDs only, copied exactly. No descriptions:"
+    " for an empty search, say so in the claim and cite the alert's event."
+)
