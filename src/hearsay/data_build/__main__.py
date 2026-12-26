@@ -14,9 +14,14 @@ from pathlib import Path
 
 from hearsay.data_build.detections import load_detections
 from hearsay.data_build.events import save_events, surroundings
-from hearsay.data_build.hand_labels import HAND_LABELS, Close, apply_hand_labels
+from hearsay.data_build.hand_labels import (
+    HAND_LABELS,
+    Close,
+    apply_hand_labels,
+    check_no_attack_near,
+)
 from hearsay.data_build.names import rename
-from hearsay.data_build.scrub import check_clues, scrub
+from hearsay.data_build.scrub import check_clues, drop_lab_agent, scrub
 from hearsay.data_build.selection import select_attacks
 from hearsay.data_build.split import DEV_RECORDINGS, dev_recordings
 from hearsay.data_build.timeline import company_days, load_routines, move
@@ -39,13 +44,18 @@ def main():
 
     detections = load_detections(hits)
     attacks, tricky, harmless = apply_hand_labels(detections, HAND_LABELS)
-    alerts = [(d, None) for d in select_attacks(attacks)] + tricky + harmless
+
+    picked = [d for d in select_attacks(attacks) if drop_lab_agent(d).events]
+
+    alerts = [(d, None) for d in picked] + tricky
+    check_no_attack_near(harmless, [d for d, _ in alerts])
+    alerts += harmless
 
     # widened before renaming, as the events files hold the lab names and times
     windows = surroundings([d for d, _ in alerts], hits)
 
     alerts = [(scrub(rename(d)), label) for d, label in alerts]
-    windows = [scrub(rename(d)) for d in windows]
+    windows = [scrub(rename(drop_lab_agent(d))) for d in windows]
 
     check_clues([d for d, _ in alerts] + windows)
 

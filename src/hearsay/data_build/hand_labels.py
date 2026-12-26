@@ -1,11 +1,16 @@
 """override with manual labels
 
 every alert from an attack recording is labelled escalate by default but some are not the attack
+
+a harmless alert needs no recorded attack on its computer within 30 minutes, or a
+human should see it anyway. the build only finds attacks a rule fired on, so read
+the events around the alert before adding a Close
 """
 
 from dataclasses import dataclass
 
 from hearsay.data_build.detections import Detection
+from hearsay.data_build.events import WINDOW
 
 
 @dataclass(frozen=True)
@@ -41,7 +46,9 @@ HAND_LABELS: dict[tuple[str, str, str], Drop | Tricky | Close] = {
         "splunk/T1059.001/powershell_remotesigned/windows-powershell-xml.json",
         "Potential PowerShell Obfuscation Using Alias Cmdlets",
         "2023-06-16T12:10:30.734400+00:00",
-    ): Close("fact-ec2-launch", "amazon's Send-AdminCredentials.ps1 start-up script"),
+    ): Drop(
+        "amazon's Send-AdminCredentials.ps1 start-up script, but the recorded attack runs a script 8 minutes later"
+    ),
     (
         "splunk/T1059.001/snapattack/snapattack.json",
         "Suspicious Encoded PowerShell Command Line",
@@ -53,17 +60,23 @@ HAND_LABELS: dict[tuple[str, str, str], Drop | Tricky | Close] = {
         "splunk/T1059.001/powershell_xml_requests/windows-sysmon.json",
         "Non Interactive PowerShell Process Spawned",
         "2020-11-20T10:33:13.599868+00:00",
-    ): Close("fact-aws-ssm-agent", "amazon-ssm-agent reading the windows version"),
+    ): Drop(
+        "amazon-ssm-agent reading the windows version, but the recorded attack downloads a script 1 minute later"
+    ),
     (
         "splunk/T1059.001/powershell_execution_policy/windows-sysmon.json",
         "Suspicious Execution of Powershell with Base64",
         "2020-12-09T08:46:06.894936+00:00",
-    ): Close("fact-ansible-config", "decodes to ansible's wrapper and reboot"),
+    ): Drop(
+        "decodes to ansible's wrapper and reboot, but the recorded attack changes execution policy within 4 minutes"
+    ),
     (
         "splunk/T1059.001/powershell_execution_policy/windows-sysmon.json",
         "Malicious PowerShell Commandlets - ProcessCreation",
         "2020-12-09T08:48:43.891366+00:00",
-    ): Close("fact-ec2-launch", "Ec2Launch Set-Wallpaper from the Startup folder"),
+    ): Drop(
+        "Ec2Launch Set-Wallpaper from the Startup folder, but the recorded attack changes execution policy within 4 minutes"
+    ),
     (
         "splunk/T1059.001/obfuscated_powershell/windows-sysmon.json",
         "Non Interactive PowerShell Process Spawned",
@@ -73,17 +86,23 @@ HAND_LABELS: dict[tuple[str, str, str], Drop | Tricky | Close] = {
         "splunk/T1059.001/powershell_remotesigned/windows-powershell-xml.json",
         "Usage Of Web Request Commands And Cmdlets - ScriptBlock",
         "2023-06-16T12:10:30.521771+00:00",
-    ): Close("fact-ec2-launch", "amazon's Install-EgpuManager.ps1 start-up script"),
+    ): Drop(
+        "amazon's Install-EgpuManager.ps1 start-up script, but the recorded attack runs a script 8 minutes later"
+    ),
     (
         "splunk/T1059.001/powershell_execution_policy/windows-sysmon.json",
         "Non Interactive PowerShell Process Spawned",
         "2020-12-09T08:47:07.772013+00:00",
-    ): Close("fact-aws-ssm-agent", "amazon-ssm-agent reading the windows version"),
+    ): Drop(
+        "amazon-ssm-agent reading the windows version, but the recorded attack changes execution policy within 4 minutes"
+    ),
     (
         "splunk/T1059.001/powershell_remotesigned/windows-powershell-xml.json",
         "Malicious PowerShell Scripts - PoshModule",
         "2023-06-16T12:10:33.632519+00:00",
-    ): Close("fact-ec2-launch", "Ec2Launch module loading windows forms"),
+    ): Drop(
+        "Ec2Launch module loading windows forms, but the recorded attack runs a script 8 minutes later"
+    ),
     (
         "splunk/T1059.001/powershell_xml_requests/windows-sysmon.json",
         "PowerShell Base64 Encoded Invoke Keyword",
@@ -98,12 +117,16 @@ HAND_LABELS: dict[tuple[str, str, str], Drop | Tricky | Close] = {
         "splunk/T1059.001/powershell_execution_policy/windows-sysmon.json",
         "Suspicious Encoded PowerShell Command Line",
         "2020-12-09T08:46:14.527472+00:00",
-    ): Close("fact-ansible-config", "decodes to the ansible reboot"),
+    ): Drop(
+        "decodes to the ansible reboot, but the recorded attack changes execution policy within 4 minutes"
+    ),
     (
         "splunk/T1059.001/obfuscated_powershell/windows-sysmon.json",
         "Malicious PowerShell Commandlets - ProcessCreation",
         "2021-01-19T12:13:45.482161+00:00",
-    ): Close("fact-ec2-launch", "Ec2Launch Set-Wallpaper from the Startup folder"),
+    ): Drop(
+        "Ec2Launch Set-Wallpaper from the Startup folder, but the recorded attack runs obfuscated powershell 15 minutes later"
+    ),
     (
         "splunk/T1059.001/atomic_red_team/windows-sysmon.json",
         "New PowerShell Instance Created",
@@ -156,6 +179,27 @@ def apply_hand_labels(
             harmless.append((detection, label))
 
     return attacks, tricky, harmless
+
+
+def check_no_attack_near(
+    harmless: list[tuple[Detection, Close]], attacks: list[Detection]
+):
+    """stop the build if harmless alert has attack beside it"""
+
+    beside = [
+        _key(alert)
+        for alert, _ in harmless
+        if any(
+            attack.log.parent == alert.log.parent
+            and attack.host == alert.host
+            and attack.start - WINDOW <= alert.end
+            and alert.start <= attack.end + WINDOW
+            for attack in attacks
+        )
+    ]
+
+    if beside:
+        raise ValueError(f"harmless alerts beside an attack: {beside}")
 
 
 def _key(detection: Detection) -> tuple[str, str, str]:

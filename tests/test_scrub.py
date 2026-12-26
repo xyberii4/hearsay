@@ -1,4 +1,5 @@
 import base64
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -6,7 +7,7 @@ from typing import Any
 import pytest
 
 from hearsay.data_build.detections import Detection
-from hearsay.data_build.scrub import check_clues, scrub
+from hearsay.data_build.scrub import check_clues, drop_lab_agent, scrub
 
 START = datetime(2022, 1, 12, 16, 0, tzinfo=UTC)
 
@@ -51,8 +52,9 @@ def test_swaps_test_tool_text():
             "C:\\Tools\\Public\\Get-AtomicTechnique.ps1",
             "C:\\Tools\\Public\\Get-HelperTechnique.ps1",
         ),
+        ("C:\\MaliciousApp\\mal.ps1", "C:\\WorkApp\\run.ps1"),
     ],
-    ids=["file named after a technique", "any other atomic name"],
+    ids=["file named after a technique", "any other atomic name", "attack label"],
 )
 def test_swaps_leftover_tool_and_technique_names(path, expected):
     event = {"TargetFilename": path}
@@ -86,8 +88,17 @@ def test_leaves_other_base64_alone():
             "SRV-DC-01",
         ),
         ({}, "win-dc-1.attackrange.local"),
+        ({"ParentCommandLine": "-File C:\\caldera_agent.ps1"}, "SRV-DC-01"),
+        ({"CommandLine": "schtasks /tn evilJob"}, "SRV-DC-01"),
     ],
-    ids=["clue word", "technique id", "clue inside encoded powershell", "clue in host"],
+    ids=[
+        "clue word",
+        "technique id",
+        "clue inside encoded powershell",
+        "clue in host",
+        "lab agent",
+        "attack label",
+    ],
 )
 def test_stops_on_a_clue_left(event, host):
     with pytest.raises(ValueError, match="clues left in the alerts"):
@@ -96,3 +107,12 @@ def test_stops_on_a_clue_left(event, host):
 
 def test_passes_clean_alerts():
     check_clues([_detection({"CommandLine": "C:\\Tools\\procdump.exe -ma lsass.exe"})])
+
+
+def test_drops_the_lab_agent_but_keeps_the_real_splunk():
+    disguised = {"ParentImage": "C:\\Users\\Public\\splunkd.exe"}
+    agent = {"Image": "C:\\Users\\Public\\Sandcat.exe"}
+    real = {"Image": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe"}
+    detection = replace(_detection({}), events=[disguised, real, agent])
+
+    assert drop_lab_agent(detection).events == [real]

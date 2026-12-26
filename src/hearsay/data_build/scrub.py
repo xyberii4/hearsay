@@ -52,16 +52,28 @@ TOOL_TEXT = [
     (rf"/master/atomics/{_TECHNIQUE}/(?:bin|src)/", "/main/"),
     (r"AtomicTestHarnesses", "TestHarnesses"),
     (r"AtomicTest", "SelfTest"),
+    # names that call themselves an attack; real tool names such as mimikatz stay
+    (r"\bmal\.ps1", "run.ps1"),
+    (r"MaliciousApp", "WorkApp"),
+    (r"MaliciousToolkit", "WorkToolkit"),
+    (r"maliciousService", "HelperService"),
+    (r"evilTask", "DailyTask"),
+    (r"\bevil\.sct", "setup.sct"),
+    (r"\bevil\.example\.com", "files.example.com"),
     # last, anything still named after atomic red team or a technique,
     # e.g. its test files T1055.dll and Get-AtomicTechnique.ps1
     (r"Atomic", "Helper"),
     (r"\bT(?=\d{4}\b)", "v"),
 ]
 
+# caldera, the attack tool installed on splunk's lab computers before recording
+# its splunkd.exe is a disguise: the real one is in program files
+_LAB_AGENT = r"caldera|sandcat|Users\\Public\\splunkd"
+
 # words that point to a test lab or an attack type
 CLUES = re.compile(
     r"at[o0]mic|mordor|attack.?range|snapattack|redcanary|wardog|pgustavo|"
-    rf"reed_larsen|theshire|contoso|\b{_TECHNIQUE}\b",
+    rf"reed_larsen|theshire|contoso|\bmal\.ps1|malicious|\bevil|{_LAB_AGENT}|\b{_TECHNIQUE}\b",
     re.IGNORECASE,
 )
 
@@ -75,6 +87,20 @@ def scrub(detection: Detection) -> Detection:
     events = [
         {k: _swap_tool_text(v) for k, v in event.items() if k not in SOURCE_FIELDS}
         for event in detection.events
+    ]
+
+    return replace(detection, events=events)
+
+
+def drop_lab_agent(detection: Detection) -> Detection:
+    """drop events from lab's own agent, as it is not part of the recorded attack"""
+
+    events = [
+        event
+        for event in detection.events
+        if not any(
+            re.search(_LAB_AGENT, str(value), re.IGNORECASE) for value in event.values()
+        )
     ]
 
     return replace(detection, events=events)
