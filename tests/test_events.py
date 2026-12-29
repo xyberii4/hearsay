@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from hearsay.data_build.detections import Detection
+from hearsay.data_build.detections import Detection, event_time
 from hearsay.data_build.events import WINDOW, event_id, surroundings
 
 RECORDING = Path("splunk/T1105/atomic_red_team")
@@ -84,3 +84,21 @@ def test_alerts_on_one_computer_and_day_share_one_window(tmp_path):
 
     assert (window.start, window.end) == (first.start, later.end)
     assert len(window.events) == 3
+
+
+def test_finds_events_logged_in_local_time(tmp_path):
+    recording = Path("otrf/T1105/cmd_bitsadmin_download_psh_script")
+    path = tmp_path / recording / "log.events.jsonl"
+    path.parent.mkdir(parents=True)
+    event = {
+        "Hostname": "WS",
+        "Channel": "Security",
+        "EventID": 4624,
+        "TimeCreated": "2020-10-23T02:36:43Z",  # 4 hours behind START, wrongly marked utc
+    }
+    path.write_text(json.dumps(event) + "\n")
+    alert = replace(_alert([]), log=recording / "log.json", host="WS")
+
+    [window] = surroundings([alert], tmp_path)
+
+    assert [event_time(event) for event in window.events] == [START]

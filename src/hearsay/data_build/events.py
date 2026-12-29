@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from hearsay.data_build.detections import Detection, event_time
+from hearsay.data_build.detections import Detection, convert_to_utc, event_time
 
 WINDOW = timedelta(minutes=30)
 
@@ -61,7 +61,7 @@ def surroundings(detections: list[Detection], hits: Path) -> list[Detection]:
             # line by line, as one log can be hundreds of megabytes
             with path.open() as lines:
                 for row_id, line in enumerate(lines, start=1):
-                    event = json.loads(line)
+                    event = convert_to_utc(json.loads(line), recording)
 
                     if (log, row_id) not in own and not _useful(event):
                         continue

@@ -63,14 +63,14 @@ def test_groups_hits_into_bursts(tmp_path):
     }
 
 
-def test_reads_otrf_host_and_local_time(tmp_path):
+def test_reads_otrf_host_and_converts_local_time(tmp_path):
     _write_hits(
-        tmp_path / "otrf" / "T1059.001" / "host" / "hits.json",
+        tmp_path / "otrf" / "T1053.005" / "schtask_create" / "hits.json",
         [
             _rule(
                 "Rule",
                 "high",
-                "attack.t1059.001",
+                "attack.t1053.005",
                 [
                     {"row_id": 1, "Hostname": "WS", "EventTime": "2020-09-21 19:00:00"},
                     {"row_id": 2, "Hostname": "WS", "EventTime": "2020-09-21 19:10:00"},
@@ -80,6 +80,10 @@ def test_reads_otrf_host_and_local_time(tmp_path):
     )
 
     assert _bursts(tmp_path) == {("Rule", "WS", (1,)), ("Rule", "WS", (2,))}
+
+    # schtask_create was recorded 5 hours behind utc
+    first, _ = load_detections(tmp_path)
+    assert first.start == datetime(2020, 9, 22, 0, 0, tzinfo=UTC)
 
 
 def test_reads_snapattack_utc_suffix(tmp_path):

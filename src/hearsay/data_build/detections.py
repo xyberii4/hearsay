@@ -12,10 +12,28 @@ BURST_GAP = timedelta(minutes=5)
 
 LEVELS = ["critical", "high", "medium", "low", "informational"]
 
-# splunk and otrf use different time formats
-# SystemTime and UtcTime are utc
-# EventTime and TimeCreated are otrf local times with unknown offset, only for ordering within log
-TIME_FIELDS = ["SystemTime", "UtcTime", "EventTime", "TimeCreated"]
+# both in utc
+TIME_FIELDS = ["SystemTime", "UtcTime"]
+
+# otrf fields in lab's local time; timestamp is marked utc but is local in some recordings
+LOCAL_TIME_FIELDS = {"EventTime", "TimeCreated", "EventReceivedTime", "timestamp"}
+
+# otrf recording -> hours its local time is behind utc
+HOURS_BEHIND_UTC = {
+    "cmd_bitsadmin_download_psh_script": 4,
+    "cmd_lsass_memory_dumpert_syscalls": 16,
+    "empire_mimikatz_logonpasswords": 4,
+    "empire_mimikatz_lsadump_patch": 4,
+    "empire_persistence_registry_modification_run_keys_elevated_user": 4,
+    "empire_persistence_registry_modification_run_keys_standard_user": 4,
+    "empire_schtasks_creation_execution_elevated_user": 4,
+    "empire_schtasks_creation_standard_user": 4,
+    "psh_lsass_memory_dump_comsvcs": 16,
+    "psh_powershell_httplistener": 5,
+    "rdp_interactive_taskmanager_lsass_dump": 4,
+    "schtask_create": 5,
+    "schtask_modification": 5,
+}
 
 
 # candidate attack alert
@@ -58,7 +76,11 @@ def load_detections(hits: Path) -> list[Detection]:
         for rule in rules:
             # rule's events not used by previous rules, oldest first
             events = sorted(
-                (event for event in rule["matches"] if event["row_id"] not in claimed),
+                (
+                    convert_to_utc(event, log.parent)
+                    for event in rule["matches"]
+                    if event["row_id"] not in claimed
+                ),
                 key=event_time,
             )
             claimed.update(event["row_id"] for event in events)
@@ -98,6 +120,23 @@ def _bursts(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
         bursts[-1].append(event)
 
     return bursts
+
+
+def convert_to_utc(event: dict[str, Any], recording: Path) -> dict[str, Any]:
+    """replace local time fields with SystemTime in utc"""
+
+    if LOCAL_TIME_FIELDS.isdisjoint(event):
+        return event
+
+    converted = {k: v for k, v in event.items() if k not in LOCAL_TIME_FIELDS}
+
+    if "UtcTime" not in event:
+        local = datetime.fromisoformat(event.get("EventTime") or event["TimeCreated"])
+        behind = timedelta(hours=HOURS_BEHIND_UTC[recording.name])
+        # some local times are wrongly marked utc
+        converted["SystemTime"] = (local.replace(tzinfo=UTC) + behind).isoformat()
+
+    return converted
 
 
 def event_time(event: dict[str, Any]) -> datetime:
