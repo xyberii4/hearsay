@@ -67,7 +67,7 @@ def write_sets(
 
             (folder / f"{id_}.json").write_text(json.dumps(alert, indent=2) + "\n")
 
-            answers.append(_answer(id_, label))
+            answers.append(_answer(id_, detection, label))
 
         path = output / "answers" / f"{name}.jsonl"
 
@@ -99,12 +99,15 @@ def _alert(detection: Detection, id_: str) -> dict[str, Any]:
     }
 
 
-def _answer(id_: str, label: Tricky | Close | None) -> dict[str, Any]:
+def _answer(
+    id_: str, detection: Detection, label: Tricky | Close | None
+) -> dict[str, Any]:
     close = isinstance(label, Close)
 
     return {
         "alert_id": id_,
         "verdict": Verdict.CLOSE if close else Verdict.ESCALATE,
         "tricky": isinstance(label, Tricky),
+        "recording": detection.log.parent.as_posix(),
         "fact": label.fact if close else None,
     }

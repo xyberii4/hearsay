@@ -95,7 +95,7 @@ One file per alert, `alerts/<set>/<alert_id>.json`. This is everything the agent
 One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 
 ```json
-{"alert_id": "a-00001", "verdict": "escalate", "tricky": false, "fact": null}
+{"alert_id": "a-00001", "verdict": "escalate", "tricky": false, "recording": "otrf/T1059.001/psh_powershell_httplistener", "fact": null}
 ```
 
 | Field | Meaning |
@@ -103,6 +103,7 @@ One line per alert in `answers/<set>.jsonl`. Only read by scorer.
 | `alert_id` | Matches the alert file |
 | `verdict` | The right answer: `escalate` or `close` |
 | `tricky` | `true` for alerts built to mislead. Scored separately |
+| `recording` | Recording the alert came from. The scorer uses it to group alerts when working out the range of each rate |
 | `fact` | For `close`, the ID of the company fact that explains the alert. `null` for `escalate` |
 
 An alert may only be labelled `close` if a fact about the pretend company explains it.
